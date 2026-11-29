@@ -22,7 +22,9 @@ h1{font-size:26px;letter-spacing:-.4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--mut)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.prcard .cuerpo{padding:14px 16px}.prbtns{display:flex;gap:8px;margin-top:8px}.ptags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.ptag.taller{background:#16200a;color:#e4f58a;border-color:#16200a}.ptag{display:inline-block;font-size:11px;font-weight:600;background:#eef3da;color:#3d4c1e;border:1px solid #d9e3b4;border-radius:999px;padding:1px 8px;white-space:nowrap}.lrow .ldesc .ptags{white-space:normal}
+.prcard .cuerpo{padding:14px 16px}.prbtns{display:flex;gap:8px;margin-top:8px}.cb{position:relative;width:100%}.cbi{width:100%;box-sizing:border-box;padding:10px 12px;font-size:15px;font-family:inherit;border:1px solid #d9dccf;border-radius:10px;background:#fff;color:#1d2610}.cbi:focus{outline:2px solid #b6d63a;outline-offset:0}.filtros .cb{min-width:200px}.filtros .cbi{padding:9px 11px;font-size:14px}.cbl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;margin:0;padding:4px;list-style:none;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #d9dccf;border-radius:10px;box-shadow:0 10px 24px rgba(40,60,10,.22)}.cbl li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:#1d2610}.cbl li.cbact,.cbl li:hover{background:#eef3da}.cbl li.cbsel{font-weight:700}.cbl li.cbn{color:#4a6a10;font-weight:600;border-top:1px solid #ebece6;margin-top:3px}.cbl li.cbv{color:#888;cursor:default}.cbl li.cbv:hover{background:none}
+@media(max-width:520px){.filtros .cb{min-width:0}}
+.ptags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.ptag.taller{background:#16200a;color:#e4f58a;border-color:#16200a}.ptag{display:inline-block;font-size:11px;font-weight:600;background:#eef3da;color:#3d4c1e;border:1px solid #d9e3b4;border-radius:999px;padding:1px 8px;white-space:nowrap}.lrow .ldesc .ptags{white-space:normal}
 select.orden{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;background:var(--card);color:var(--ink)}
 .btn{border:none;border-radius:10px;padding:9px 16px;font-size:14px;cursor:pointer;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 .btn.prim{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
@@ -994,6 +996,49 @@ const orig2=cambiarVista;
 cambiarVista=function(v){sec.style.display="none";tb.classList.remove("on");
 if(v==="procesos"){vista=v;["trabajos","clientes","cobros","presupuestos"].forEach(x=>{const e=$$("vista-"+x);if(e)e.style.display="none";const t=$$("tab-"+x);if(t)t.classList.remove("on")});sec.style.display="block";tb.classList.add("on");pintarAvisos();pintarPr();return}
 orig2(v)};
+})();
+</script>
+<script>
+(function(){
+const nrm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function combo(sel,ph,conTodos){
+const wrap=document.createElement("div");wrap.className="cb";
+const inp=document.createElement("input");inp.type="text";inp.className="cbi";inp.autocomplete="off";inp.placeholder=ph;inp.setAttribute("role","combobox");
+const ul=document.createElement("ul");ul.className="cbl";ul.style.display="none";
+wrap.appendChild(inp);wrap.appendChild(ul);sel.parentNode.insertBefore(wrap,sel);sel.style.display="none";
+let items=[],act=-1,abierto=false;
+const texto=()=>{const o=sel.options[sel.selectedIndex];return(o&&o.value!==""&&o.value!=="__nuevo")?o.textContent:(o&&o.value==="__nuevo"?o.textContent:"")};
+function refrescar(){if(document.activeElement===inp)return;inp.value=texto();if(conTodos&&sel.value==="")inp.placeholder="Todos"}
+function lista(q){const n=nrm(q);ul.innerHTML="";items=[];
+[...sel.options].forEach(o=>{const v=o.value;
+if(v===""&&!conTodos)return;
+if(v!==""&&v!=="__nuevo"&&n&&!nrm(o.textContent).includes(n))return;
+if(v==="__nuevo"&&n&&!"nuevo cliente".includes(n)&&false)return;
+if(v===""&&n)return;
+items.push(o)});
+if(!items.length){const li=document.createElement("li");li.className="cbv";li.textContent="Ningún cliente coincide";ul.appendChild(li)}
+items.forEach((o,i)=>{const li=document.createElement("li");li.textContent=(o.value===""&&conTodos)?"Todos":o.textContent;if(o.value==="__nuevo")li.className="cbn";if(o.value===sel.value)li.classList.add("cbsel");
+li.onmousedown=e=>{e.preventDefault();elegir(o.value)};ul.appendChild(li)});
+act=-1}
+function abrir(){abierto=true;ul.style.display="block"}
+function cerrar(){abierto=false;ul.style.display="none"}
+function elegir(v){const cambia=sel.value!==v;sel.value=v;cerrar();inp.blur();refrescar();if(cambia)sel.dispatchEvent(new Event("change",{bubbles:true}))}
+function marcar(){[...ul.querySelectorAll("li")].forEach((li,i)=>li.classList.toggle("cbact",i===act));const a=ul.querySelectorAll("li")[act];if(a&&a.scrollIntoView)a.scrollIntoView({block:"nearest"})}
+inp.addEventListener("focus",()=>{inp.select();lista("");abrir()});
+inp.addEventListener("input",()=>{lista(inp.value);abrir();act=items.length?0:-1;marcar()});
+inp.addEventListener("keydown",e=>{
+if(e.key==="ArrowDown"){e.preventDefault();if(!abierto){lista(inp.value);abrir()}act=Math.min(items.length-1,act+1);marcar()}
+else if(e.key==="ArrowUp"){e.preventDefault();act=Math.max(0,act-1);marcar()}
+else if(e.key==="Enter"){if(abierto&&act>=0&&items[act]){e.preventDefault();e.stopPropagation();elegir(items[act].value)}else if(abierto){e.preventDefault()}}
+else if(e.key==="Escape"){if(abierto){e.stopPropagation();cerrar();inp.blur()}}});
+inp.addEventListener("blur",()=>{cerrar();refrescar()});
+const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value");
+Object.defineProperty(sel,"value",{configurable:true,get(){return d.get.call(sel)},set(v){d.set.call(sel,v);refrescar()}});
+new MutationObserver(refrescar).observe(sel,{childList:true});
+refrescar()}
+combo(document.getElementById("f-clisel"),"Escribe para buscar cliente...",false);
+combo(document.getElementById("p-cli"),"Escribe para buscar cliente...",false);
+combo(document.getElementById("fcliente"),"Todos",true);
 })();
 </script>
 </body>
