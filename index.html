@@ -367,7 +367,7 @@ const ESTADOS=[["pendiente","Pendiente"],["encurso","En curso"],["terminado","Te
 let sb=null,trabajos=[],clientes=[],vista="trabajos",editId=null,editCli=null,fotosTmp=[],fotosNuevas={};
 const fotoCache={};
 const PROC_DEF=["Bordado", "Sublimación", "DTF textil", "Vinilo textil de corte", "Vinilo textil de impresión", "Soporte PVC 3mm", "Soporte PVC 5mm", "DTF impresión directa", "DTF UVI", "Soporte Pegasus", "Soporte Dibón", "Metacrilato", "Lona", "Roll-up 85", "Roll-up 1 Metro", "Tazas", "Proveedor externo"];const PROC_LEG={"bordado": "Bordado", "sublimacion": "Sublimación", "dtf-textil": "DTF textil", "vinilo-corte": "Vinilo textil de corte", "vinilo-impresion": "Vinilo textil de impresión", "pvc3": "Soporte PVC 3mm", "pvc5": "Soporte PVC 5mm", "dtf-directa": "DTF impresión directa", "dtf-uvi": "DTF UVI", "pegasus": "Soporte Pegasus", "dibon": "Soporte Dibón", "metacrilato": "Metacrilato", "lona": "Lona", "rollup85": "Roll-up 85", "rollup1": "Roll-up 1 Metro", "tazas": "Tazas", "externo": "Proveedor externo"};
-let PROCESOS=PROC_DEF.map(n=>[n,n]);let procTabla=false;
+let PROCESOS=PROC_DEF.map(n=>[n,n]);let procTabla=false,procErr="";
 const nomProc=k=>PROC_LEG[k]||k;
 const tagsProc=t=>(t.taller?`<span class="ptag taller">🔧 Taller</span>`:"")+((t.procesos&&t.procesos.length)?t.procesos.map(k=>`<span class="ptag">${esc(nomProc(k))}</span>`).join(""):"");
 let procsTmp=new Set();
@@ -404,7 +404,7 @@ async function cargarTodo(){
 const[{data:cs,error:e1},{data:ts,error:e2}]=await Promise.all([sb.from("clientes").select("*"),sb.from("trabajos").select("*")]);
 if(e1||e2)throw e1||e2;
 clientes=(cs||[]).map(cliDeFila);trabajos=(ts||[]).map(trabDeFila);await cargarProcesos()}
-async function cargarProcesos(){try{const{data,error}=await sb.from("procesos").select("*");if(error||!Array.isArray(data))throw error||new Error("sin tabla");procTabla=true;PROCESOS=[...data].sort((a,b)=>((a.orden||0)-(b.orden||0))||String(a.nombre).localeCompare(String(b.nombre),"es")).map(r=>[r.nombre,r.nombre])}catch(e){procTabla=false;PROCESOS=PROC_DEF.map(n=>[n,n])}
+async function cargarProcesos(){try{const{data,error}=await sb.from("procesos").select("*");if(error||!Array.isArray(data))throw error||new Error("sin tabla");procTabla=true;procErr="";PROCESOS=[...data].sort((a,b)=>((a.orden||0)-(b.orden||0))||String(a.nombre).localeCompare(String(b.nombre),"es")).map(r=>[r.nombre,r.nombre])}catch(e){procTabla=false;procErr=String((e&&e.message)||e||"");PROCESOS=PROC_DEF.map(n=>[n,n])}
 for(const k of [...F.procs])if(!PROCESOS.some(p=>p[0]===k))F.procs.delete(k)}
 async function subirFotosPendientes(){for(const id of Object.keys(fotosNuevas)){
 const{error}=await sb.storage.from(BUCKET).upload(id,fotosNuevas[id],{contentType:"image/jpeg",upsert:true});
@@ -958,7 +958,7 @@ sec.innerHTML='<div class="barra"><input class="busca" id="pr-in" placeholder="E
 $$("vista-clientes").parentNode.insertBefore(sec,$$("vista-clientes").nextSibling);
 const tabs=document.querySelector(".tabs"),tb=document.createElement("button");tb.className="tab";tb.id="tab-procesos";tb.textContent="Procesos";tabs.insertBefore(tb,$$("tab-presupuestos")||$$("tab-cobros"));
 function pintarPr(){const l=$$("prlista");l.innerHTML="";
-const av=$$("pr-aviso");av.style.display=procTabla?"none":"block";av.textContent="Falta crear la tabla de procesos en Supabase (el SQL que te pasamos). Mientras tanto se usa la lista por defecto y no se puede cambiar.";
+const av=$$("pr-aviso");if(!av.dataset.msg){av.style.display=procTabla?"none":"block";av.style.color="#a33";av.textContent="No se puede leer la tabla de procesos en Supabase"+(procErr?" ("+procErr+")":"")+". Mientras tanto se usa la lista por defecto y no se puede cambiar."}
 PROCESOS.forEach(([k])=>{const ts=trabajos.filter(t=>(t.procesos||[]).includes(k));const act=ts.filter(t=>t.estado==="pendiente"||t.estado==="encurso").length,tal=ts.filter(t=>t.taller&&(t.estado==="pendiente"||t.estado==="encurso")).length;
 const c=document.createElement("div");c.className="card prcard";
 c.innerHTML='<div class="cuerpo"><div class="cli"></div><div class="trab"></div><div class="prbtns"><button class="carpeta" data-a="ver" type="button">Ver trabajos</button><button class="carpeta" data-a="quitar" type="button">Quitar</button></div></div>';
@@ -970,14 +970,24 @@ l.appendChild(c)});
 if(!PROCESOS.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="No hay procesos. Escribe uno arriba y pulsa Añadir.";l.appendChild(v)}}
 async function quitar(k,n){if(!procTabla){alert("Falta crear la tabla de procesos en Supabase.");return}
 if(!confirm("¿Quitar \u00ab"+k+"\u00bb de la lista?"+(n?" Los "+n+" trabajos que ya lo tienen lo conservan.":"")))return;
-const{error}=await sb.from("procesos").delete().eq("nombre",k);if(error){alert("No se pudo quitar: "+(error.message||error));return}
-PROCESOS=PROCESOS.filter(p=>p[0]!==k);F.procs.delete(k);pintarPr();pintarChipsP()}
-async function anadir(){const i=$$("pr-in");const n=i.value.trim().replace(/\s+/g," ");if(!n)return;
-if(!procTabla){alert("Falta crear la tabla de procesos en Supabase.");return}
-if(PROCESOS.some(p=>p[0].toLowerCase()===n.toLowerCase())){alert("Ese proceso ya está en la lista.");return}
-const{data:ex}=await sb.from("procesos").select("orden");const orden=Math.max(0,...(ex||[]).map(r=>r.orden||0))+1;
-const{error}=await sb.from("procesos").upsert({nombre:n,orden});if(error){alert("No se pudo añadir: "+(error.message||error));return}
-PROCESOS.push([n,n]);i.value="";pintarPr();pintarChipsP()}
+try{const{error}=await sb.from("procesos").delete().eq("nombre",k);if(error)throw error;
+PROCESOS=PROCESOS.filter(p=>p[0]!==k);F.procs.delete(k);pintarPr();pintarChipsP();estado("Quitado: «"+k+"».",true)}catch(e){const m="No se pudo quitar: "+((e&&e.message)||e);estado(m,false);alert(m)}}
+function estado(msg,ok){const av=$$("pr-aviso");av.dataset.msg="1";av.style.display="block";av.style.color=ok?"#2d6a14":"#a33";av.style.fontWeight="600";av.textContent=msg}
+async function anadir(){const i=$$("pr-in");const n=i.value.trim().replace(/\s+/g," ");
+if(!n){estado("Escribe primero el nombre del proceso.",false);i.focus();return}
+if(!procTabla){const m="No se puede guardar: la tabla de procesos no se lee"+(procErr?" ("+procErr+")":"")+".";estado(m,false);alert(m);return}
+if(PROCESOS.some(p=>p[0].toLowerCase()===n.toLowerCase())){estado("Ese proceso ya está en la lista.",false);return}
+const btn=$$("pr-add");btn.disabled=true;estado("Añadiendo «"+n+"»...",true);
+try{
+const lectura=await sb.from("procesos").select("orden");
+const orden=Math.max(0,...((lectura.data||[]).map(r=>r.orden||0)))+1;
+const{error}=await sb.from("procesos").upsert({nombre:n,orden});
+if(error)throw error;
+PROCESOS.push([n,n]);i.value="";pintarPr();pintarChipsP();
+estado("Añadido: «"+n+"». Ya sale en la lista (abajo), en los filtros y al editar un trabajo.",true);
+const cs=$$("prlista").querySelectorAll(".card");const ult=cs[cs.length-1];if(ult){ult.style.outline="3px solid #b6d63a";ult.scrollIntoView({behavior:"smooth",block:"center"})}
+}catch(e){const m="No se pudo añadir: "+((e&&e.message)||e);estado(m,false);alert(m)}
+finally{btn.disabled=false}}
 tb.onclick=()=>cambiarVista("procesos");$$("pr-add").onclick=anadir;
 $$("pr-in").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();anadir()}});
 const orig2=cambiarVista;
