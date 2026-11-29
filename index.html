@@ -122,6 +122,45 @@ footer #salir{padding:6px 10px}
 .factit{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px}
 .factit span{font-weight:400;text-transform:none;letter-spacing:0}
 @media(max-width:520px){.logo{height:40px}.cuenta{margin-left:0;width:100%}}
+/* ===== Rediseño verde corporativo ===== */
+:root{--bg:#a8c818;--card:#fff;--ink:#16200a;--mut:#5f6b4a;--line:#e3ead0;--acc:#2f4a0a;--acc-soft:#eef5cf;--danger:#b3261e}
+body{background:linear-gradient(160deg,#b4d321 0%,#a8c818 45%,#8fb010 100%) fixed;font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{padding-top:26px}
+.logo{background:#fff;border-radius:16px;padding:6px;box-shadow:0 6px 18px rgba(30,45,5,.25)}
+h1{color:#16200a;font-weight:800}
+.sub{color:#33440f;font-weight:500}
+.pill{background:rgba(255,255,255,.85);border:none;box-shadow:0 2px 6px rgba(30,45,5,.12);color:#4a5736}
+.pill.dinero{background:#16200a;color:#e4f58a}.pill.dinero b{color:#fff}
+.pill.alerta{background:#fff0ec;color:var(--danger)}
+.busca,select.orden,.barra2 select,.barra2 input[type=date]{border:none;box-shadow:0 2px 6px rgba(30,45,5,.15)}
+.barra2{color:#2b3a0c;font-weight:600}
+.chip{border:none;background:rgba(255,255,255,.75);color:#3d4c1e;font-weight:600;box-shadow:0 1px 4px rgba(30,45,5,.12)}
+.chip.on{background:#16200a;color:#e4f58a}
+.btn{border:none;box-shadow:0 2px 6px rgba(30,45,5,.15);font-weight:600;transition:transform .1s}
+.btn:hover{transform:translateY(-1px)}
+.btn.prim{background:#16200a;color:#e4f58a;box-shadow:0 4px 12px rgba(22,32,10,.35)}
+.tabs{gap:4px}
+.tab{color:#33440f;border-radius:12px 12px 0 0;border-bottom:none;padding:10px 20px}
+.tab.on{background:#fff;color:#16200a;box-shadow:0 -2px 8px rgba(30,45,5,.1)}
+.card,.krow{border:none;border-radius:16px;box-shadow:0 4px 14px rgba(30,45,5,.18)}
+.card:hover{box-shadow:0 10px 26px rgba(30,45,5,.3);transform:translateY(-2px)}
+.card{transition:all .18s}
+.thumb{background-color:#eef3da;color:#a6b57a}
+.krow.hdr{box-shadow:none;color:#2b3a0c}
+.krow.hecho{background:#f3fbe0}
+.carpeta{color:var(--acc);background:var(--acc-soft);border-color:#d3e29a}
+.carpeta:hover{background:#e0eeb0}
+.avisos .aviso,.aviso{background:#fffbe6;border:none;box-shadow:0 3px 10px rgba(30,45,5,.15)}
+.aviso .item{border-top-color:#e8e0b0}
+.nuevocli{background:var(--acc-soft);border-color:#d3e29a}
+.modal{border-radius:20px}
+.logcard{background:#fff;padding:28px;border-radius:22px;box-shadow:0 20px 50px rgba(30,45,5,.35)}
+.logcard .logo{box-shadow:none;background:none}
+.login{background:linear-gradient(160deg,#b4d321,#8fb010)}
+.vacio{color:#33440f}
+footer{color:#2b3a0c}
+.cuenta{color:#2b3a0c}
+@media(max-width:520px){.logo{height:56px}}
 </style>
 </head>
 <body>
