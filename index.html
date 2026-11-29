@@ -956,18 +956,19 @@ document.getElementById("f-clisel").addEventListener("change",e=>{const f=docume
 (function(){
 const $$=id=>document.getElementById(id);
 const sec=document.createElement("section");sec.id="vista-procesos";sec.style.display="none";
-sec.innerHTML='<div class="barra"><input class="busca" id="pr-in" placeholder="Escribe un proceso nuevo, ej.: Rotulación"><button class="btn prim" id="pr-add" type="button">+ Añadir proceso</button></div><div class="nota" id="pr-aviso" style="display:none;margin:8px 4px;color:#a33"></div><main><div class="grid" id="prlista"></div></main>';
+sec.innerHTML='<div class="barra"><input class="busca" id="pr-in" placeholder="Escribe un proceso nuevo, ej.: Rotulación"><button class="btn prim" id="pr-add" type="button">+ Añadir proceso</button></div><div class="chips" id="pr-chips" style="margin:12px 4px 4px"></div><div class="nota" id="pr-aviso" style="display:none;margin:8px 4px;color:#a33"></div><main><div class="grid" id="prlista"></div></main>';
 $$("vista-clientes").parentNode.insertBefore(sec,$$("vista-clientes").nextSibling);
 const tabs=document.querySelector(".tabs"),tb=document.createElement("button");tb.className="tab";tb.id="tab-procesos";tb.textContent="Procesos";tabs.insertBefore(tb,$$("tab-presupuestos")||$$("tab-cobros"));
-function pintarPr(){const l=$$("prlista");l.innerHTML="";
+let PT="";function chipsPr(){const c=$$("pr-chips");c.innerHTML="";[["","Todos"],["si","Taller"],["no","Recogida"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(PT===v?" on":"");b.textContent=n;b.onclick=()=>{PT=v;chipsPr();pintarPr()};c.appendChild(b)})}
+function pintarPr(){chipsPr();const l=$$("prlista");l.innerHTML="";
 const av=$$("pr-aviso");if(!av.dataset.msg){av.style.display=procTabla?"none":"block";av.style.color="#a33";av.textContent="No se puede leer la tabla de procesos en Supabase"+(procErr?" ("+procErr+")":"")+". Mientras tanto se usa la lista por defecto y no se puede cambiar."}
-PROCESOS.forEach(([k])=>{const ts=trabajos.filter(t=>(t.procesos||[]).includes(k));const act=ts.filter(t=>t.estado==="pendiente"||t.estado==="encurso").length,tal=ts.filter(t=>t.taller&&(t.estado==="pendiente"||t.estado==="encurso")).length;
+PROCESOS.forEach(([k])=>{const todos=trabajos.filter(t=>(t.procesos||[]).includes(k));const ts=todos.filter(t=>PT==="si"?t.taller:PT==="no"?!t.taller:true);const pend=t=>t.estado==="pendiente"||t.estado==="encurso";const act=ts.filter(pend).length,tal=ts.filter(t=>t.taller&&pend(t)).length;
 const c=document.createElement("div");c.className="card prcard";
 c.innerHTML='<div class="cuerpo"><div class="cli"></div><div class="trab"></div><div class="prbtns"><button class="carpeta" data-a="ver" type="button">Ver trabajos</button><button class="carpeta" data-a="quitar" type="button">Quitar</button></div></div>';
 c.querySelector(".cli").textContent=k;
-c.querySelector(".trab").textContent=ts.length+(ts.length===1?" trabajo":" trabajos")+" · "+act+" por hacer"+(tal?" ("+tal+" en taller)":"");
-c.querySelector('[data-a="ver"]').onclick=()=>{F.procs=new Set([k]);F.estados.clear();F.taller="";F.fact="";cambiarVista("trabajos")};
-c.querySelector('[data-a="quitar"]').onclick=()=>quitar(k,ts.length);
+c.querySelector(".trab").textContent=ts.length+(ts.length===1?" trabajo":" trabajos")+(PT==="si"?" en taller":PT==="no"?" de recogida":"")+" · "+act+" por hacer"+(PT===""&&act?" ("+tal+" taller · "+(act-tal)+" recogida)":"");
+c.querySelector('[data-a="ver"]').onclick=()=>{F.q="";F.cliente="";F.anio="";F.mes="";F.desde="";F.hasta="";F.procs=new Set([k]);F.estados.clear();F.taller=PT;F.fact="";try{sincronizarFiltros()}catch(e){}cambiarVista("trabajos")};
+c.querySelector('[data-a="quitar"]').onclick=()=>quitar(k,todos.length);
 l.appendChild(c)});
 if(!PROCESOS.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="No hay procesos. Escribe uno arriba y pulsa Añadir.";l.appendChild(v)}}
 async function quitar(k,n){if(!procTabla){alert("Falta crear la tabla de procesos en Supabase.");return}
@@ -1010,7 +1011,7 @@ let items=[],act=-1,abierto=false;
 const texto=()=>{const o=sel.options[sel.selectedIndex];return(o&&o.value!==""&&o.value!=="__nuevo")?o.textContent:(o&&o.value==="__nuevo"?o.textContent:"")};
 function refrescar(){if(document.activeElement===inp)return;inp.value=texto();if(conTodos&&sel.value==="")inp.placeholder="Todos"}
 const extra=o=>{try{const c=cli(o.value);return c?[c.persona,c.tel,c.email].filter(Boolean).join(" "):""}catch(e){return""}};
-const hay=(o,n)=>n.split(/\s+/).every(w=>nrm(o.textContent+" "+extra(o)).includes(w));
+const hay=(o,n)=>{let tel="";try{tel=String((cli(o.value)||{}).tel||"").replace(/\D/g,"")}catch(e){}const dq=n.replace(/\D/g,"");if(dq.length>=3&&tel.includes(dq))return true;return n.split(/\s+/).every(w=>nrm(o.textContent+" "+extra(o)).includes(w))};
 function lista(q){const n=nrm(q);ul.innerHTML="";items=[];
 [...sel.options].forEach(o=>{const v=o.value;
 if(v===""&&!conTodos)return;
