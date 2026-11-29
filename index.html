@@ -239,9 +239,9 @@ footer{color:#2b3a0c}
 <button class="btn prim" id="nuevo">+ Nuevo trabajo</button>
 </div>
 <div class="filtros">
+<div class="fgrupo"><div class="ftit">Recogida o taller</div><div class="chips" id="chipst"></div></div>
 <div class="fgrupo"><div class="ftit">Estado</div><div class="chips" id="chips"></div></div>
 <div class="fgrupo"><div class="ftit">Proceso</div><div class="chips" id="chipsp"></div></div>
-<div class="fgrupo"><div class="ftit">Taller</div><div class="chips" id="chipst"></div></div>
 <div class="fgrupo"><div class="ftit">Filtrar por</div>
 <div class="fcampos">
 <label class="fc"><span>Cliente</span><select id="fcliente"></select></label>
@@ -299,7 +299,7 @@ footer{color:#2b3a0c}
 <div class="duo"><div class="fila"><label>Fecha de entrada</label><input type="date" id="f-fecha"></div><div class="fila"><label>Fecha de entrega</label><input type="date" id="f-entrega"></div></div>
 <div class="duo"><div class="fila"><label>Precio (€)</label><input type="number" min="0" step="0.01" id="f-precio" placeholder="0"></div><div class="fila"><label>Estado</label><select id="f-estado"></select></div></div>
 <div class="fila"><label>Proceso <span class="hint">(puedes marcar varios)</span></label><div class="chips" id="f-procs"></div></div>
-<div class="fila"><label class="checkl"><input type="checkbox" id="f-taller"> Pasa por el taller <span class="hint">(marcar solo si el trabajo necesita pasar por el taller)</span></label></div>
+<div class="fila"><label class="checkl"><input type="checkbox" id="f-taller"> Pasa por el taller <span class="hint">(si no la marcas, es de recogida)</span></label></div>
 <div class="fila"><label class="checkl"><input type="checkbox" id="f-factura"> Necesita factura <span class="hint">(los datos fiscales están en la ficha del cliente)</span></label></div>
 <div class="fila"><label>Carpeta del trabajo en el PC</label>
 <div class="rutaw"><input id="f-carpeta" placeholder="Ej.: C:\Trabajos\Cliente\Cartel"><button class="btn" id="f-copiar" type="button">Copiar</button></div>
@@ -457,7 +457,7 @@ $("fanio").innerHTML='<option value="">Todos</option>'+anios.map(a=>`<option>${a
 $("fmes").innerHTML='<option value="">Todos</option>'+MESES.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}">${m}</option>`).join("");$("fmes").value=F.mes}
 function pintarChipsP(){const c=$("chipsp");if(!c)return;c.innerHTML="";const mk=(v,n)=>{const b=document.createElement("button");const on=v==="todos"?F.procs.size===0:F.procs.has(v);b.className="chip"+(on?" on":"");b.textContent=n;b.onclick=()=>{if(v==="todos")F.procs.clear();else if(F.procs.has(v))F.procs.delete(v);else F.procs.add(v);pintarChipsP();pintar()};c.appendChild(b)};mk("todos","Todos");PROCESOS.forEach(([k,n])=>mk(k,n))}
 function pintarProcsForm(){const c=$("f-procs");c.innerHTML="";PROCESOS.forEach(([k,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(procsTmp.has(k)?" on":"");b.textContent=n;b.onclick=()=>{if(procsTmp.has(k))procsTmp.delete(k);else procsTmp.add(k);b.classList.toggle("on",procsTmp.has(k))};c.appendChild(b)})}
-function pintarChipsT(){const c=$("chipst");if(!c)return;c.innerHTML="";[["","Todos"],["si","Pasa por el taller"],["no","No pasa por el taller"]].forEach(([v,n])=>{const b=document.createElement("button");b.className="chip"+(F.taller===v?" on":"");b.textContent=n;b.onclick=()=>{F.taller=v;pintarChipsT();pintar()};c.appendChild(b)})}
+function pintarChipsT(){const c=$("chipst");if(!c)return;c.innerHTML="";[["","Todos"],["si","Taller"],["no","Recogida"]].forEach(([v,n])=>{const b=document.createElement("button");b.className="chip"+(F.taller===v?" on":"");b.textContent=n;b.onclick=()=>{F.taller=v;pintarChipsT();pintar()};c.appendChild(b)})}
 function pintarChips(){pintarChipsP();pintarChipsT();const c=$("chips");c.innerHTML="";
 const mk=(v,n)=>{const b=document.createElement("button");const on=v==="todos"?F.estados.size===0:F.estados.has(v);b.className="chip"+(on?" on":"");b.textContent=n;
 b.onclick=()=>{if(v==="todos")F.estados.clear();else if(F.estados.has(v))F.estados.delete(v);else F.estados.add(v);pintarChips();pintar()};c.appendChild(b)};
