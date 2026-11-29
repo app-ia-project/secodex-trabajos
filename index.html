@@ -445,7 +445,7 @@ try{await guardarTrabajoBD(t)}catch(e){Object.assign(t,old);alert("No se pudo gu
 pintar()}
 function urlWA(t){let d=String(t||"").trim();const plus=d.startsWith("+");d=d.replace(/\D/g,"");if(!d)return"";
 if(!plus&&d.startsWith("00"))d=d.slice(2);else if(!plus&&/^[6-9]\d{8}$/.test(d))d="34"+d;
-return d.length>=10&&d.length<=15?"https://web.whatsapp.com/send?phone="+d:""}
+return d.length>=10&&d.length<=15?"https://wa.me/"+d:""}
 function pintarClientes(){const q=norm($("cbusca").value).trim();
 const l=clientes.filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
 const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=l.length?"none":"block";
