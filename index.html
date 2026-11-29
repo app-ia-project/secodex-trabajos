@@ -366,7 +366,7 @@ const BUCKET="fotos";
 const ESTADOS=[["pendiente","Pendiente"],["encurso","En curso"],["terminado","Terminado"],["entregado","Entregado"],["facturado","Facturado"],["cobrado","Cobrado"]];
 let sb=null,trabajos=[],clientes=[],vista="trabajos",editId=null,editCli=null,fotosTmp=[],fotosNuevas={};
 const fotoCache={};
-const PROCESOS=[["bordado","Bordado"],["sublimacion","Sublimación"],["dtf-textil","DTF textil"],["vinilo-corte","Vinilo textil de corte"],["vinilo-impresion","Vinilo textil de impresión"],["pvc3","Soporte PVC 3mm"],["pvc5","Soporte PVC 5mm"],["dtf-directa","DTF impresión directa"],["dtf-uvi","DTF UVI"],["pegasus","Soporte Pegasus"],["dibon","Soporte Dibón"],["metacrilato","Metacrilato"],["lona","Lona"],["rollup85","Roll-up 85"],["externo","Proveedor externo"]];
+const PROCESOS=[["bordado","Bordado"],["sublimacion","Sublimación"],["dtf-textil","DTF textil"],["vinilo-corte","Vinilo textil de corte"],["vinilo-impresion","Vinilo textil de impresión"],["pvc3","Soporte PVC 3mm"],["pvc5","Soporte PVC 5mm"],["dtf-directa","DTF impresión directa"],["dtf-uvi","DTF UVI"],["pegasus","Soporte Pegasus"],["dibon","Soporte Dibón"],["metacrilato","Metacrilato"],["lona","Lona"],["rollup85","Roll-up 85"],["rollup1","Roll-up 1 Metro"],["tazas","Tazas"],["externo","Proveedor externo"]];
 const nomProc=k=>(PROCESOS.find(p=>p[0]===k)||[k,k])[1];
 const tagsProc=t=>(t.taller?`<span class="ptag taller">🔧 Taller</span>`:"")+((t.procesos&&t.procesos.length)?t.procesos.map(k=>`<span class="ptag">${esc(nomProc(k))}</span>`).join(""):"");
 let procsTmp=new Set();
