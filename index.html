@@ -209,7 +209,7 @@ footer{color:#2b3a0c}
 <div class="barra"><input class="busca" id="pbusca" placeholder="Buscar por cliente o descripción...">
 <select class="orden" id="pfiltro"><option value="">Todos los estados</option><option value="pendiente">Pendientes</option><option value="aceptado">Aceptados</option><option value="rechazado">Rechazados</option></select>
 <button class="btn prim" id="pnuevo">+ Nuevo presupuesto</button></div>
-<main><div class="ptot" id="ptot"></div><div class="grid" id="plista"></div><div class="vacio" id="pvacio" style="display:none"></div></main>
+<main><div class="ptot" id="ptot"></div><div class="grid" id="plista"></div><div id="plista2" style="display:none"></div><div class="vacio" id="pvacio" style="display:none"></div></main>
 </section>
 <footer>
 <span>Copia de seguridad:</span>
@@ -666,7 +666,12 @@ setInterval(revisar,6*3600e3);revisar()})();
 </style>
 <div class="velo" id="pvelo"><div class="modal">
 <h2 id="ptitulo">Nuevo presupuesto</h2>
-<div class="fila"><label>Cliente</label><select id="p-cli"></select></div>
+<div class="fila"><label>Cliente</label><select id="p-cli"></select>
+<div class="nuevocli" id="p-nuevocli">
+<div class="fila"><label>Nombre del cliente nuevo</label><input id="pn-nombre" placeholder="Nombre o empresa"></div>
+<div class="duo"><div class="fila"><label>Teléfono</label><input id="pn-tel"></div><div class="fila"><label>Email</label><input id="pn-email" type="email"></div></div>
+<div class="nota">Se guardará en la ficha de clientes.</div>
+</div></div>
 <div class="fila"><label>Descripción</label><textarea id="p-desc" placeholder="Qué se ha presupuestado"></textarea></div>
 <div class="duo"><div class="fila"><label>Importe (€)</label><input type="number" min="0" step="0.01" id="p-imp" placeholder="0"></div><div class="fila"><label>Fecha</label><input type="date" id="p-fecha"></div></div>
 <div class="fila"><label>Estado</label><select id="p-est"><option value="pendiente">Pendiente</option><option value="aceptado">Aceptado</option><option value="rechazado">Rechazado</option></select></div>
@@ -680,7 +685,7 @@ setInterval(revisar,6*3600e3);revisar()})();
 </div></div></div>
 <script>
 (function(){
-let pres=[],pEdit=null,cargado=false,canalP=null,sinTabla=false;let errP="";
+let pres=[],pEdit=null,cargado=false,canalP=null,sinTabla=false;let errP="";let modoP=(()=>{try{return localStorage.getItem("vista-pres")||"mini"}catch(e){return"mini"}})();
 const g=id=>document.getElementById(id);
 const dePres=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",desc:r.descripcion||"",importe:r.importe,fecha:r.fecha||"",estado:r.estado||"pendiente",trabajoId:r.trabajo_id||"",notas:r.notas||""});
 const aFila=p=>({id:p.id,ts:p.ts,cliente_id:p.clienteId||null,descripcion:p.desc||"",importe:p.importe??null,fecha:p.fecha||null,estado:p.estado,trabajo_id:p.trabajoId||null,notas:p.notas||""});
@@ -695,26 +700,40 @@ const suma=e=>pres.filter(p=>p.estado===e).reduce((s,p)=>s+(Number(p.importe)||0
 const t=g("ptot");t.style.display="flex";t.innerHTML=`<span>Pendientes: <b>${pres.filter(p=>p.estado==="pendiente").length}</b> (${eur(suma("pendiente"))})</span><span>Aceptados: <b>${pres.filter(p=>p.estado==="aceptado").length}</b> (${eur(suma("aceptado"))})</span><span>Rechazados: <b>${pres.filter(p=>p.estado==="rechazado").length}</b></span>`;
 v.style.display=arr.length?"none":"block";
 v.innerHTML=pres.length?"Ningún presupuesto coincide.":"Aún no hay presupuestos.<br>Pulsa <b>+ Nuevo presupuesto</b> para guardar el primero.";
-for(const p of arr){const d=document.createElement("div");d.className="pcard";
+const l2=g("plista2");l.style.display=modoP==="lista"?"none":"";l2.style.display=modoP==="lista"?"block":"none";l2.innerHTML="";
+if(modoP==="lista"&&arr.length){const h=document.createElement("div");h.className="lrow hdr";h.innerHTML="<span>Cliente</span><span class=ldesc>Descripción</span><span class=lfecha>Fecha</span><span style='text-align:right'>Importe</span><span class=lest>Estado</span><span class=lconv>Trabajo</span>";l2.appendChild(h)}
+if(modoP==="lista")for(const p of arr){const d=document.createElement("div");d.className="lrow";
+d.innerHTML=`<span class="lcli">${esc(cli(p.clienteId)?.nombre||"Sin cliente")}</span><span class="ldesc">${esc(p.desc)}</span><span class="lfecha">${fFecha(p.fecha)}</span><span class="lprecio">${eur(p.importe)}</span><span class="lest"><span class="pbadge pb-${esc(p.estado)}">${esc(NOMBRES[p.estado]||p.estado)}</span></span><span class="lconv">${p.trabajoId?"✔ Convertido":'<span class="lnone">—</span>'}</span>`;
+d.onclick=()=>abrirP(p.id);l2.appendChild(d)}
+if(modoP!=="lista")for(const p of arr){const d=document.createElement("div");d.className="pcard";
 d.innerHTML=`<div class="cli">${esc(cli(p.clienteId)?.nombre||"Sin cliente")}</div><div class="pdesc">${esc(p.desc)||"(sin descripción)"}</div><div class="pmeta"><span class="fecha">${fFecha(p.fecha)}</span><span class="precio">${eur(p.importe)}</span></div><div style="margin-top:8px"><span class="pbadge pb-${esc(p.estado)}">${esc(NOMBRES[p.estado]||p.estado)}</span></div>`+(p.trabajoId?`<div class="pconv">✔ Convertido en trabajo</div>`:"");
 d.onclick=()=>abrirP(p.id);l.appendChild(d)}}
 function abrirP(id){pEdit=id;const p=id?pres.find(x=>x.id===id):null;
 g("ptitulo").textContent=p?"Editar presupuesto":"Nuevo presupuesto";
-g("p-cli").innerHTML='<option value="">— Elige un cliente —</option>'+[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("");
-g("p-cli").value=p?.clienteId||"";g("p-desc").value=p?.desc||"";g("p-imp").value=p?.importe??"";g("p-fecha").value=p?.fecha||hoyISO();g("p-est").value=p?.estado||"pendiente";g("p-notas").value=p?.notas||"";
+g("p-cli").innerHTML='<option value="">— Elige un cliente —</option>'+[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("")+'<option value="__nuevo">+ Nuevo cliente…</option>';
+g("p-cli").value=p?.clienteId||"";g("p-nuevocli").classList.remove("on");g("pn-nombre").value="";g("pn-tel").value="";g("pn-email").value="";g("p-desc").value=p?.desc||"";g("p-imp").value=p?.importe??"";g("p-fecha").value=p?.fecha||hoyISO();g("p-est").value=p?.estado||"pendiente";g("p-notas").value=p?.notas||"";
 g("p-borrar").style.display=p?"inline-block":"none";
 g("p-conv").style.display=p&&p.estado==="aceptado"&&!p.trabajoId?"inline-block":"none";
 g("pvelo").classList.add("abierto")}
 const cerrarP=()=>{g("pvelo").classList.remove("abierto");pEdit=null};
 function leer(){return{id:pEdit||uid(),ts:pEdit?(pres.find(x=>x.id===pEdit)?.ts||Date.now()):Date.now(),clienteId:g("p-cli").value,desc:g("p-desc").value.trim(),importe:g("p-imp").value===""?null:Number(g("p-imp").value),fecha:g("p-fecha").value,estado:g("p-est").value,trabajoId:pEdit?(pres.find(x=>x.id===pEdit)?.trabajoId||""):"",notas:g("p-notas").value.trim()}}
-async function guardarP(){const p=leer();if(!p.clienteId){alert("Elige un cliente.");return}if(!p.desc){alert("Escribe la descripción del presupuesto.");return}
+async function asegurarCli(){const v=g("p-cli").value;if(v!=="__nuevo")return v;
+const nombre=g("pn-nombre").value.trim();if(!nombre){alert("Pon el nombre del cliente nuevo.");return null}
+let c=clientes.find(x=>norm(x.nombre)===norm(nombre));
+if(!c){c={id:uid(),ts:Date.now(),nombre,persona:"",tel:g("pn-tel").value.trim(),email:g("pn-email").value.trim(),notas:""};
+try{await guardarClienteBD(c)}catch(e){alert("No se pudo guardar el cliente: "+(e.message||e));return null}
+clientes.push(c)}
+return c.id}
+async function guardarP(){const cid=await asegurarCli();if(cid===null)return;const p=leer();p.clienteId=cid;if(!p.clienteId){alert("Elige un cliente.");return}if(!p.desc){alert("Escribe la descripción del presupuesto.");return}
 const{error}=await sb.from("presupuestos").upsert(aFila(p));if(error){alert("No se pudo guardar: "+(error.message||error));return}
 const i=pres.findIndex(x=>x.id===p.id);if(i>=0)pres[i]=p;else pres.push(p);cerrarP();pintarP()}
 async function borrarP(){if(!pEdit||!confirm("¿Eliminar este presupuesto?"))return;
 const{error}=await sb.from("presupuestos").delete().eq("id",pEdit);if(error){alert("No se pudo eliminar: "+(error.message||error));return}
 pres=pres.filter(x=>x.id!==pEdit);cerrarP();pintarP()}
-async function convertirP(){const p=leer();if(!p.clienteId){alert("Elige un cliente.");return}if(!p.desc){alert("Escribe la descripción.");return}
+async function convertirP(){if(g("p-cli").value==="")  {alert("Elige un cliente.");return}
+if(!g("p-desc").value.trim()){alert("Escribe la descripción.");return}
 if(!confirm("¿Crear un trabajo nuevo con este presupuesto?"))return;
+const cid=await asegurarCli();if(cid===null)return;const p=leer();p.clienteId=cid;
 p.estado="aceptado";const t={id:uid(),ts:Date.now(),clienteId:p.clienteId,trabajo:p.desc,obs:p.notas,fecha:hoyISO(),entrega:"",precio:p.importe,estado:"pendiente",factura:false,carpeta:"",fotos:[]};
 try{await guardarTrabajoBD(t)}catch(e){alert("No se pudo crear el trabajo: "+(e.message||e));return}
 trabajos.push(t);p.trabajoId=t.id;
@@ -729,8 +748,12 @@ orig(v)};
 
 const tabs=document.querySelector(".tabs"),b=document.createElement("button");b.className="tab";b.id="tab-presupuestos";b.textContent="Presupuestos";tabs.insertBefore(b,g("tab-cobros"));
 b.onclick=()=>cambiarVista("presupuestos");
+const vs=document.createElement("div");vs.className="vsel";vs.innerHTML='<button data-m="lista">☰ Lista</button><button data-m="mini">▦ Miniaturas</button>';
+g("pnuevo").parentNode.insertBefore(vs,g("pnuevo"));
+const marcarVs=()=>vs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.m===modoP));marcarVs();
+vs.onclick=e=>{const m=e.target.dataset?.m;if(!m)return;modoP=m;try{localStorage.setItem("vista-pres",m)}catch(x){}marcarVs();pintarP()};
 g("pnuevo").onclick=()=>abrirP(null);g("p-cancel").onclick=cerrarP;g("p-guardar").onclick=guardarP;g("p-borrar").onclick=borrarP;g("p-conv").onclick=convertirP;
-g("pbusca").addEventListener("input",pintarP);g("pfiltro").onchange=pintarP;
+g("p-cli").addEventListener("change",e=>{g("p-nuevocli").classList.toggle("on",e.target.value==="__nuevo");if(e.target.value==="__nuevo")g("pn-nombre").focus()});g("pbusca").addEventListener("input",pintarP);g("pfiltro").onchange=pintarP;
 g("pvelo").addEventListener("click",e=>{if(e.target.id==="pvelo")cerrarP()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrarP()});
 function iniciar(){if(cargado||!sb||!g("pieuser").textContent)return;cargarP().then(()=>{if(canalP||sinTabla)return;
@@ -768,7 +791,45 @@ background-image:var(--lg);background-size:300px 300px;background-repeat:repeat}
 @media(max-width:520px){.tab{padding:10px 9px!important;font-size:14px!important}.tabs{gap:0!important}}
 a.wa{display:inline-block;margin-left:6px;margin-top:6px;padding:2px 10px;border-radius:999px;background:#e7f6ec;color:#1b7a3d;font-size:12px;font-weight:700;text-decoration:none;border:1px solid #bfe3cb;vertical-align:1px}
 a.wa:hover{background:#d3efdc}
+.vsel{display:inline-flex;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(60,80,20,.15);overflow:hidden;flex:none}
+.vsel button{border:none;background:none;padding:8px 12px;font-weight:600;font-size:13px;color:#5a6642;cursor:pointer;font-family:inherit}
+.vsel button.on{background:#16200a;color:#e4f58a}
+.lrow{display:grid;grid-template-columns:var(--cols);gap:12px;align-items:center;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(60,80,20,.12);padding:8px 14px;margin-bottom:8px;cursor:pointer;font-size:14px}
+.lrow:hover{box-shadow:0 6px 16px rgba(60,80,20,.2)}
+.lrow.hdr{background:none;box-shadow:none;cursor:default;font-size:11px;font-weight:700;color:#4a5736;text-transform:uppercase;letter-spacing:.04em;padding-top:0;padding-bottom:0}
+.lrow .lt{width:52px;height:52px;border-radius:10px;background:#eef0e2 center/cover;flex:none}
+.lrow .lcli{font-weight:700}
+.lrow .ldesc{color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .lprecio{font-weight:700;text-align:right}
+.lrow .lbadge{margin:0}
+.lrow .lfecha{color:#5a6642;font-size:13px}
+.lrow .lnone{color:#aaa}
+.lrow.hdr span{font-size:11px!important}
+#lista2,#plista2{--cols:52px 1.2fr 2fr 92px 92px 104px 90px 92px}
+#plista2{--cols:1.2fr 2.4fr 92px 100px 110px 110px}
+@media(max-width:700px){#lista2,#plista2{--cols:48px 1fr 84px}#plista2{--cols:1fr 84px 90px}.lrow .ldesc,.lrow .lfecha,.lrow .lwa,.lrow .lconv,.lrow .lest{display:none}.lrow .lcli{font-size:14px}}
 </style>
+<script>
+(function(){const g=id=>document.getElementById(id);
+let modo=(()=>{try{return localStorage.getItem("vista-trab")||"mini"}catch(e){return"mini"}})();
+const cont=document.createElement("div");cont.id="lista2";cont.style.display="none";g("lista").parentNode.insertBefore(cont,g("lista").nextSibling);
+const vs=document.createElement("div");vs.className="vsel";vs.innerHTML='<button data-m="lista">☰ Lista</button><button data-m="mini">▦ Miniaturas</button>';
+g("nuevo").parentNode.insertBefore(vs,g("nuevo"));
+const marcar=()=>vs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.m===modo));marcar();
+async function lista(){const l=visibles();cont.innerHTML="";
+if(!l.length)return;
+const h=document.createElement("div");h.className="lrow hdr";h.innerHTML="<span></span><span>Cliente</span><span class=ldesc>Trabajo</span><span class=lfecha>Entrada</span><span class=lfecha>Entrega</span><span class=lest>Estado</span><span style='text-align:right'>Precio</span><span class=lwa></span>";cont.appendChild(h);
+for(const t of l){const d=document.createElement("div");d.className="lrow";
+const c=cli(t.clienteId),wa=urlWA(c?.tel),p=plazoDe(t);
+d.innerHTML=`<span class="lt"></span><span class="lcli">${esc(nomCli(t))||"Sin cliente"}</span><span class="ldesc">${esc(t.trabajo)||""}</span><span class="lfecha">${fFecha(t.fecha)}</span><span class="lfecha ${p?esc(p.cls):""}">${t.entrega?fFecha(t.entrega):'<span class="lnone">—</span>'}</span><span class="lest"><span class="badge lbadge b-${esc(t.estado)}">${esc(nombreEstado(t.estado))}</span></span><span class="lprecio">${eur(t.precio)}</span><span class="lwa">${wa?`<a class="wa" style="margin:0" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`;
+d.onclick=()=>abrir(t.id);cont.appendChild(d);
+if(t.fotos&&t.fotos.length)fotoSrc(t.fotos[0]).then(src=>{if(src)d.querySelector(".lt").style.backgroundImage=`url('${src}')`})}}
+function aplicar(){g("lista").style.display=modo==="lista"?"none":"";cont.style.display=modo==="lista"?"block":"none";if(modo==="lista")lista()}
+const orig=pintar;
+pintar=async function(){await orig.apply(this,arguments);aplicar()};
+vs.onclick=e=>{const m=e.target.dataset?.m;if(!m)return;modo=m;try{localStorage.setItem("vista-trab",m)}catch(x){}marcar();aplicar()};
+aplicar()})();
+</script>
 </body>
 </html>
 
