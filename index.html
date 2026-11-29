@@ -322,6 +322,7 @@ footer{color:#2b3a0c}
 <div class="fila"><label>Email</label><input id="c-email" type="email"></div>
 </div>
 <div class="fila"><label>Notas</label><textarea id="c-notas" placeholder="Preferencias, forma de pago, horarios..."></textarea></div>
+<div class="fila"><label>Carpeta del cliente en el PC</label><div class="rutaw"><input id="c-carpeta" placeholder="Ej.: C:\Trabajos\Cliente"><button class="btn" id="c-copiar" type="button">Copiar</button></div><div class="nota">Se rellena sola en los trabajos nuevos de este cliente.</div></div>
 <div class="facsec">
 <div class="factit">Datos de facturación <span>por si te pide factura en algún trabajo</span></div>
 <div class="fila"><label>Nombre o razón social</label><input id="c-facnombre" placeholder="Si es distinto del nombre de arriba"></div>
@@ -385,8 +386,8 @@ if(d<=3)return{cls:"p-prox",txt:"Quedan "+d+" días ("+fFecha(t.entrega)+")"};
 return{cls:"",txt:"Entrega: "+fFecha(t.entrega)}}
 function limpiarRuta(p){return String(p||"").trim().replace(/^["']+|["']+$/g,"").trim()}
 /* ====== capa de datos (Supabase) ====== */
-const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||""});
-const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||""});
+const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",...((c.carpeta||c._col)?{carpeta:c.carpeta||""}:{})});
+const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",carpeta:c.carpeta||"",_col:c.carpeta!==undefined});
 const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
 const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
 async function cargarTodo(){
@@ -535,7 +536,7 @@ function abrirCli(id){editCli=id;const c=id?cli(id):null;
 $("cmtitulo").textContent=c?"Ficha de cliente":"Nuevo cliente";
 $("c-nombre").value=c?.nombre||"";$("c-persona").value=c?.persona||"";
 $("c-tel").value=c?.tel||"";$("c-email").value=c?.email||"";$("c-notas").value=c?.notas||"";
-$("c-facnombre").value=c?.fac_nombre||"";$("c-facnif").value=c?.fac_nif||"";$("c-facdir").value=c?.fac_dir||"";$("c-faccp").value=c?.fac_cp||"";$("c-facciudad").value=c?.fac_ciudad||"";
+$("c-facnombre").value=c?.fac_nombre||"";$("c-facnif").value=c?.fac_nif||"";$("c-facdir").value=c?.fac_dir||"";$("c-faccp").value=c?.fac_cp||"";$("c-facciudad").value=c?.fac_ciudad||"";$("c-carpeta").value=c?.carpeta||"";
 const ts=c?trabajosDe(id):[];$("c-trabajos-w").style.display=ts.length?"block":"none";
 $("c-trlabel").textContent="Trabajos ("+ts.length+")";
 $("c-trabajos").innerHTML=ts.sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")).map(t=>`<div>${fFecha(t.fecha)} · ${esc(t.trabajo)||"(sin descripción)"} · ${nombreEstado(t.estado)}${t.entrega?" · entrega "+fFecha(t.entrega):""}${t.factura?" · 🧾":""}</div>`).join("");
@@ -545,7 +546,7 @@ function cerrarCli(){$("cvelo").classList.remove("abierto");editCli=null;if(reca
 async function guardarCli(){const nombre=$("c-nombre").value.trim();if(!nombre){alert("Pon el nombre del cliente.");return}
 const otro=clientes.find(c=>norm(c.nombre)===norm(nombre)&&c.id!==editCli);
 if(otro&&!confirm("Ya existe un cliente con ese nombre. ¿Guardar igualmente?"))return;
-const d={nombre,persona:$("c-persona").value.trim(),tel:$("c-tel").value.trim(),email:$("c-email").value.trim(),notas:$("c-notas").value.trim(),fac_nombre:$("c-facnombre").value.trim(),fac_nif:$("c-facnif").value.trim(),fac_dir:$("c-facdir").value.trim(),fac_cp:$("c-faccp").value.trim(),fac_ciudad:$("c-facciudad").value.trim()};
+const d={nombre,persona:$("c-persona").value.trim(),tel:$("c-tel").value.trim(),email:$("c-email").value.trim(),notas:$("c-notas").value.trim(),fac_nombre:$("c-facnombre").value.trim(),fac_nif:$("c-facnif").value.trim(),fac_dir:$("c-facdir").value.trim(),fac_cp:$("c-faccp").value.trim(),fac_ciudad:$("c-facciudad").value.trim(),carpeta:limpiarRuta($("c-carpeta").value)};
 let c;if(editCli){c=cli(editCli);Object.assign(c,d)}else{c={id:uid(),ts:Date.now(),...d};clientes.push(c)}
 try{await guardarClienteBD(c)}catch(e){alert("No se pudo guardar: "+(e.message||e));return}
 cerrarCli();pintar()}
@@ -574,7 +575,7 @@ $("n-nombre").value="";$("n-tel").value="";$("n-email").value="";
 $("f-trabajo").value=t?.trabajo||"";$("f-obs").value=t?.obs||"";
 $("f-fecha").value=t?.fecha||new Date().toISOString().slice(0,10);$("f-entrega").value=t?.entrega||"";
 $("f-precio").value=t?.precio??"";$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;
-$("f-carpeta").value=t?.carpeta||"";
+$("f-carpeta").value=t?.carpeta||(!t?(cli($("f-clisel").value)?.carpeta||""):"");window.__carpAuto=t?"":$("f-carpeta").value;
 fotosTmp=t?[...(t.fotos||[])]:[];notasTmp=t?{...(t.fotoNotas||{})}:{};fotosNuevas={};pintarFotosTmp();
 $("m-borrar").style.display=t?"inline-block":"none";
 $("velo").classList.add("abierto")}
@@ -923,6 +924,12 @@ const vs=document.createElement("div");vs.className="vsel";vs.innerHTML='<button
 const nb=document.getElementById("cnuevo");nb.parentNode.insertBefore(vs,nb);
 const mk=()=>vs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.m===window.modoC));mk();
 vs.onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(!m)return;window.modoC=m;try{localStorage.setItem("vista-cli",m)}catch(x){}mk();pintarClientes()};
+})();
+</script>
+<script>
+(function(){
+document.getElementById("c-copiar").onclick=async()=>{const i=document.getElementById("c-carpeta"),b=document.getElementById("c-copiar"),r=limpiarRuta(i.value);if(!r)return;try{await navigator.clipboard.writeText(r)}catch(e){i.select();document.execCommand("copy")}b.textContent="Copiada";setTimeout(()=>b.textContent="Copiar",1500)};
+document.getElementById("f-clisel").addEventListener("change",e=>{const f=document.getElementById("f-carpeta");const c=cli(e.target.value);const nuevo=(c&&c.carpeta)||"";if(!f.value||f.value===window.__carpAuto){f.value=nuevo;window.__carpAuto=nuevo}});
 })();
 </script>
 </body>
