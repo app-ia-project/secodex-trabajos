@@ -162,6 +162,24 @@ footer{color:#2b3a0c}
 .cuenta{color:#2b3a0c}
 @media(max-width:520px){.logo{height:56px}}
 </style>
+<style>
+/* ===== Filtros ordenados ===== */
+#vista-trabajos .barra{margin-top:22px;gap:12px}
+.filtros{max-width:1064px;width:calc(100% - 36px);box-sizing:border-box;margin:18px auto 0;padding:18px 20px;display:flex;flex-direction:column;gap:18px;background:rgba(255,255,255,.72);border:1px solid #e6e7e1;border-radius:16px;box-shadow:0 1px 4px rgba(60,80,20,.08)}
+.filtros .fgrupo{display:flex;flex-direction:column;gap:9px}
+.filtros .fgrupo+.fgrupo{border-top:1px solid #ebece6;padding-top:16px}
+.filtros .ftit{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#7a846b}
+.filtros .chips{gap:8px}
+.filtros .chip{padding:7px 14px}
+.filtros .fcampos{display:flex;flex-wrap:wrap;gap:14px 16px;align-items:flex-end}
+.filtros .fc{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#5d6850}
+.filtros .fc select,.filtros .fc input[type=date]{min-width:120px;padding:9px 11px;font-size:14px}
+.filtros #fcliente{min-width:200px}
+.filtros .facc{margin-left:auto}
+.cuentaw{max-width:1100px;margin:12px auto 0;padding:0 22px;text-align:right}
+.cuentaw .cuenta{margin:0;width:auto;font-size:13px}
+@media(max-width:520px){.filtros{margin:14px 12px 0;padding:14px;gap:14px}.filtros .fc{flex:1 1 42%}.filtros .fc select,.filtros .fc input[type=date]{width:100%;min-width:0}.filtros #fcliente{min-width:0}.filtros .fc:first-child{flex-basis:100%}.filtros .facc{margin-left:0;width:100%}.filtros .facc .btn{width:100%}.cuentaw{padding:0 18px}}
+</style>
 </head>
 <body>
 <header>
@@ -178,16 +196,19 @@ footer{color:#2b3a0c}
 <select class="orden" id="orden"><option value="desc">Más recientes</option><option value="asc">Más antiguos</option><option value="precio">Mayor precio</option><option value="entrega">Entrega más próxima</option></select>
 <button class="btn prim" id="nuevo">+ Nuevo trabajo</button>
 </div>
-<div class="barra2">
-<div class="chips" id="chips"></div>
+<div class="filtros">
+<div class="fgrupo"><div class="ftit">Estado</div><div class="chips" id="chips"></div></div>
+<div class="fgrupo"><div class="ftit">Filtrar por</div>
+<div class="fcampos">
+<label class="fc"><span>Cliente</span><select id="fcliente"></select></label>
+<label class="fc"><span>Año</span><select id="fanio"></select></label>
+<label class="fc"><span>Mes</span><select id="fmes"></select></label>
+<label class="fc"><span>Desde</span><input type="date" id="fdesde"></label>
+<label class="fc"><span>Hasta</span><input type="date" id="fhasta"></label>
+<div class="facc"><button class="btn" id="limpiar" style="padding:8px 14px;font-size:13px">Limpiar filtros</button></div>
+</div></div>
 </div>
-<div class="barra2">
-<span>Cliente</span><select id="fcliente"></select>
-<span>Año</span><select id="fanio"></select><span>Mes</span><select id="fmes"></select>
-<span>Desde</span><input type="date" id="fdesde"><span>Hasta</span><input type="date" id="fhasta">
-<button class="btn" id="limpiar" style="padding:6px 12px;font-size:13px">Limpiar filtros</button>
-<span class="cuenta" id="cuenta"></span>
-</div>
+<div class="cuentaw"><span class="cuenta" id="cuenta"></span></div>
 <main><div class="grid" id="lista"></div><div class="vacio" id="vacio" style="display:none"></div></main>
 </section>
 
