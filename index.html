@@ -956,7 +956,7 @@ document.getElementById("f-clisel").addEventListener("change",e=>{const f=docume
 (function(){
 const $$=id=>document.getElementById(id);
 const sec=document.createElement("section");sec.id="vista-procesos";sec.style.display="none";
-sec.innerHTML='<div class="barra"><input class="busca" id="pr-in" placeholder="Escribe un proceso nuevo, ej.: Rotulación"><button class="btn prim" id="pr-add" type="button">+ Añadir proceso</button></div><div class="chips" id="pr-chips" style="margin:12px 4px 4px"></div><div class="nota" id="pr-aviso" style="display:none;margin:8px 4px;color:#a33"></div><main><div class="grid" id="prlista"></div></main>';
+sec.innerHTML='<div class="barra"><input class="busca" id="pr-in" placeholder="Escribe un proceso nuevo, ej.: Rotulación"><button class="btn prim" id="pr-add" type="button">+ Añadir proceso</button></div><main><div class="nota" id="pr-aviso" style="display:none;margin:0 0 10px;color:#a33"></div><div class="chips" id="pr-chips" style="margin:0 0 14px"></div><div class="grid" id="prlista"></div></main>';
 $$("vista-clientes").parentNode.insertBefore(sec,$$("vista-clientes").nextSibling);
 const tabs=document.querySelector(".tabs"),tb=document.createElement("button");tb.className="tab";tb.id="tab-procesos";tb.textContent="Procesos";tabs.insertBefore(tb,$$("tab-presupuestos")||$$("tab-cobros"));
 let PT="";function chipsPr(){const c=$$("pr-chips");c.innerHTML="";[["","Todos"],["si","Taller"],["no","Recogida"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(PT===v?" on":"");b.textContent=n;b.onclick=()=>{PT=v;chipsPr();pintarPr()};c.appendChild(b)})}
