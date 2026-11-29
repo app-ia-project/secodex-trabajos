@@ -349,7 +349,7 @@ const blobADataURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(
 function reducir(file){return new Promise((res,rej)=>{const img=new Image();const url=URL.createObjectURL(file);
 img.onload=()=>{const M=1280;let w=img.width,h=img.height;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
 const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
-c.toBlob(b=>b?res(b):rej(new Error("toBlob")),"image/jpeg",.75)};img.onerror=rej;img.src=url})}
+c.toBlob(b=>b?res(b):rej(new Error("toBlob")),"image/jpeg",.7)};img.onerror=rej;img.src=url})}
 /* ====== avisos entre ordenadores (realtime) ====== */
 let canal=null,tRecarga=null,recargaPendiente=false;
 function hayModalAbierto(){return $("velo").classList.contains("abierto")||$("cvelo").classList.contains("abierto")}
