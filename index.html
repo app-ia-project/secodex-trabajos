@@ -617,6 +617,32 @@ const{data:{session}}=await sb.auth.getSession();
 if(session)entrar(session);else mostrarLogin()})();
 $("pieinfo").textContent="Los datos se guardan en la nube, compartidos. Usa Exportar para tener copia.";
 </script>
+<style>
+#bk{position:fixed;right:18px;bottom:18px;max-width:340px;background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 12px 36px rgba(22,32,10,.35);border-left:6px solid #a8c818;z-index:20;display:none;font-size:14px;color:#16200a}
+#bk.on{display:block;animation:bkin .3s ease}
+@keyframes bkin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#bk b{display:block;font-size:15px;margin-bottom:4px}
+#bk p{color:#5f6b4a;font-size:13px;line-height:1.4;margin-bottom:12px}
+#bk .bkb{display:flex;gap:8px}
+@media(max-width:520px){#bk{left:12px;right:12px;max-width:none;bottom:12px}}
+</style>
+<div id="bk"><b>💾 Toca hacer copia de seguridad</b><p id="bk-t"></p><div class="bkb"><button class="btn prim" id="bk-ok">Exportar ahora</button><button class="btn" id="bk-no">Más tarde</button></div></div>
+<script>
+(function(){const DIA=864e5,SEM=7*DIA;let key=null;
+const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function revisar(){const em=(document.getElementById("pieuser").textContent||"").trim();if(!em)return;key=em;
+let ult=+g("bk-ult:"+em);if(!ult){ult=Date.now();s("bk-ult:"+em,ult)}
+const sn=+g("bk-snooze:"+em)||0;if(Date.now()<sn)return;
+if(Date.now()-ult>=SEM){const d=Math.floor((Date.now()-ult)/DIA);
+document.getElementById("bk-t").textContent="Hace "+d+" días de tu última copia. Expórtala ahora y guarda el archivo en un sitio seguro (Drive, tu ordenador...).";
+document.getElementById("bk").classList.add("on")}}
+const cerrar=()=>document.getElementById("bk").classList.remove("on");
+document.getElementById("bk-ok").onclick=()=>{cerrar();document.getElementById("exportar").click()};
+document.getElementById("bk-no").onclick=()=>{if(key)s("bk-snooze:"+key,Date.now()+DIA);cerrar()};
+document.getElementById("exportar").addEventListener("click",()=>{if(key)s("bk-ult:"+key,Date.now());cerrar()});
+new MutationObserver(revisar).observe(document.getElementById("pieuser"),{childList:true,characterData:true,subtree:true});
+setInterval(revisar,6*3600e3);revisar()})();
+</script>
 </body>
 </html>
 
