@@ -680,15 +680,15 @@ setInterval(revisar,6*3600e3);revisar()})();
 </div></div></div>
 <script>
 (function(){
-let pres=[],pEdit=null,cargado=false,canalP=null,sinTabla=false;
+let pres=[],pEdit=null,cargado=false,canalP=null,sinTabla=false;let errP="";
 const g=id=>document.getElementById(id);
 const dePres=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",desc:r.descripcion||"",importe:r.importe,fecha:r.fecha||"",estado:r.estado||"pendiente",trabajoId:r.trabajo_id||"",notas:r.notas||""});
 const aFila=p=>({id:p.id,ts:p.ts,cliente_id:p.clienteId||null,descripcion:p.desc||"",importe:p.importe??null,fecha:p.fecha||null,estado:p.estado,trabajo_id:p.trabajoId||null,notas:p.notas||""});
 const NOMBRES={pendiente:"Pendiente",aceptado:"Aceptado",rechazado:"Rechazado"};
 async function cargarP(){if(!sb)return;const{data,error}=await sb.from("presupuestos").select("*");
-if(error){sinTabla=true;pintarP();return}sinTabla=false;pres=(data||[]).map(dePres);cargado=true;pintarP()}
+if(error){sinTabla=true;errP=(error.code||"")+" "+(error.message||"");pintarP();return}sinTabla=false;pres=(data||[]).map(dePres);cargado=true;pintarP()}
 function pintarP(){const l=g("plista"),v=g("pvacio");l.innerHTML="";
-if(sinTabla){g("ptot").style.display="none";v.style.display="block";v.innerHTML="La tabla de presupuestos todavía no está creada en la base de datos.<br>Hay que ejecutar el SQL de presupuestos en Supabase.";return}
+if(sinTabla){g("ptot").style.display="none";v.style.display="block";v.innerHTML="La tabla de presupuestos todavía no está creada en la base de datos.<br>Hay que ejecutar el SQL de presupuestos en Supabase.<br><small>Detalle técnico: "+esc(errP)+"</small>";return}
 const q=norm(g("pbusca").value).trim(),f=g("pfiltro").value;
 const arr=pres.filter(p=>(!f||p.estado===f)&&(!q||q.split(/\s+/).every(w=>norm((cli(p.clienteId)?.nombre||"")+" "+p.desc+" "+p.notas).includes(w)))).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||b.ts-a.ts);
 const suma=e=>pres.filter(p=>p.estado===e).reduce((s,p)=>s+(Number(p.importe)||0),0);
@@ -724,7 +724,7 @@ cerrarP();pintarP();pintar();alert("Trabajo creado. Lo tienes en la pestaña Tra
 const orig=cambiarVista;
 cambiarVista=function(v){g("vista-presupuestos").style.display="none";g("tab-presupuestos").classList.remove("on");vista=v;
 if(v==="presupuestos"){["trabajos","clientes","cobros"].forEach(x=>{g("vista-"+x).style.display="none";g("tab-"+x).classList.remove("on")});
-g("vista-presupuestos").style.display="block";g("tab-presupuestos").classList.add("on");pintar();pintarP();return}
+g("vista-presupuestos").style.display="block";g("tab-presupuestos").classList.add("on");pintar();pintarP();if(sinTabla||!cargado)cargarP();return}
 orig(v)};
 
 const tabs=document.querySelector(".tabs"),b=document.createElement("button");b.className="tab";b.id="tab-presupuestos";b.textContent="Presupuestos";tabs.insertBefore(b,g("tab-cobros"));
