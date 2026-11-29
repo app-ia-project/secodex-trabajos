@@ -180,6 +180,22 @@ footer{color:#2b3a0c}
 .cuentaw .cuenta{margin:0;width:auto;font-size:13px}
 @media(max-width:520px){.filtros{margin:14px 12px 0;padding:14px;gap:14px}.filtros .fc{flex:1 1 42%}.filtros .fc select,.filtros .fc input[type=date]{width:100%;min-width:0}.filtros #fcliente{min-width:0}.filtros .fc:first-child{flex-basis:100%}.filtros .facc{margin-left:0;width:100%}.filtros .facc .btn{width:100%}.cuentaw{padding:0 18px}}
 </style>
+<style>
+/* ===== Fotos enteras + visor ===== */
+.thumb{background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;background-color:#ecece6!important}
+.thumb[data-fotos],.lt[data-fotos],.foto{cursor:zoom-in}
+.lrow .lt{background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;background-color:#ecece6!important}
+.foto{width:120px!important;height:120px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;background-color:#ecece6!important;border:1px solid #dcdcd4;overflow:visible}
+.foto .ver{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:rgba(22,32,10,.78);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;pointer-events:none;white-space:nowrap}
+#visor{position:fixed;inset:0;z-index:99999;background:rgba(15,18,10,.88);display:none;align-items:center;justify-content:center;flex-direction:column}
+#visor.on{display:flex}
+#visor img{max-width:94vw;max-height:84vh;object-fit:contain;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.5);background:#fff}
+#visor .vx,#visor .vn{position:absolute;border:none;background:rgba(255,255,255,.92);color:#16200a;font-size:22px;font-weight:700;cursor:pointer;border-radius:50%;width:44px;height:44px;line-height:44px;padding:0}
+#visor .vx{top:14px;right:14px}
+#visor .vp{left:14px;top:50%;margin-top:-22px}
+#visor .vs{right:14px;top:50%;margin-top:-22px}
+#visor .vc{margin-top:12px;color:#e8ecd8;font-size:14px}
+</style>
 </head>
 <body>
 <header>
@@ -442,7 +458,7 @@ for(const t of l){const card=document.createElement("div");card.className="card"
 let src=t.fotos&&t.fotos.length?await fotoSrc(t.fotos[0]):null;
 const nfotos=t.fotos?t.fotos.length:0;
 const p=plazoDe(t);
-card.innerHTML=`<div class="thumb"${src?` style="background-image:url('${src}')"`:``}>${src?"":"sin foto"}</div>
+card.innerHTML=`<div class="thumb"${src?` data-fotos="${esc((t.fotos||[]).join(","))}" title="Ver foto" style="background-image:url('${src}')"`:``}>${src?"":"sin foto"}</div>
 <div class="cuerpo"><div class="cli">${esc(nomCli(t))||"Sin cliente"}</div>
 <div class="trab">${esc(t.trabajo)||""}</div>
 <div class="meta"><span class="fecha">${fFecha(t.fecha)}${nfotos?" · "+nfotos+" foto"+(nfotos>1?"s":""):""}</span><span class="precio">${eur(t.precio)}</span></div>
@@ -510,8 +526,8 @@ $("tab-trabajos").classList.toggle("on",v==="trabajos");$("tab-clientes").classL
 if(v==="trabajos"){pintarFiltroCli();sincronizarFiltros()}pintar()}
 /* --- modal de trabajo --- */
 async function pintarFotosTmp(){const w=$("f-fotos");w.innerHTML="";
-for(let i=0;i<fotosTmp.length;i++){const d=document.createElement("div");d.className="foto";const src=await fotoSrc(fotosTmp[i]);if(src)d.style.backgroundImage=`url('${src}')`;
-const b=document.createElement("button");b.textContent="✕";b.onclick=async()=>{const id=fotosTmp.splice(i,1)[0];if(fotosNuevas[id]){delete fotosNuevas[id]}else{await borrarFotoBD(id)}pintarFotosTmp()};d.appendChild(b);w.appendChild(d)}
+for(let i=0;i<fotosTmp.length;i++){const d=document.createElement("div");d.className="foto";const src=await fotoSrc(fotosTmp[i]);if(src){d.style.backgroundImage=`url('${src}')`;d.title="Ver foto";d.onclick=()=>abrirVisor(fotosTmp.slice(),i);const vv=document.createElement("span");vv.className="ver";vv.textContent="🔍 Ver";d.appendChild(vv)}
+const b=document.createElement("button");b.textContent="✕";b.onclick=async(ev)=>{ev.stopPropagation();const id=fotosTmp.splice(i,1)[0];if(fotosNuevas[id]){delete fotosNuevas[id]}else{await borrarFotoBD(id)}pintarFotosTmp()};d.appendChild(b);w.appendChild(d)}
 const add=document.createElement("button");add.className="addfoto";add.textContent="+";add.title="Añadir fotos";add.onclick=()=>$("f-addfoto").click();w.appendChild(add)}
 function pintarSelCli(sel){const s=$("f-clisel");
 s.innerHTML='<option value="">— Elige un cliente —</option>'+[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("")+'<option value="__nuevo">+ Nuevo cliente…</option>';
@@ -843,12 +859,28 @@ for(const t of l){const d=document.createElement("div");d.className="lrow";
 const c=cli(t.clienteId),wa=urlWA(c?.tel),p=plazoDe(t);
 d.innerHTML=`<span class="lt"></span><span class="lcli">${esc(nomCli(t))||"Sin cliente"}</span><span class="ldesc">${esc(t.trabajo)||""}</span><span class="lfecha">${fFecha(t.fecha)}</span><span class="lfecha ${p?esc(p.cls):""}">${t.entrega?fFecha(t.entrega):'<span class="lnone">—</span>'}</span><span class="lest"><span class="badge lbadge b-${esc(t.estado)}">${esc(nombreEstado(t.estado))}</span></span><span class="lprecio">${eur(t.precio)}</span><span class="lwa">${wa?`<a class="wa" style="margin:0" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`;
 d.onclick=()=>abrir(t.id);cont.appendChild(d);
-if(t.fotos&&t.fotos.length)fotoSrc(t.fotos[0]).then(src=>{if(src)d.querySelector(".lt").style.backgroundImage=`url('${src}')`})}}
+if(t.fotos&&t.fotos.length)fotoSrc(t.fotos[0]).then(src=>{if(src){const lt=d.querySelector(".lt");lt.style.backgroundImage=`url('${src}')`;lt.dataset.fotos=t.fotos.join(",");lt.title="Ver foto"}})}}
 function aplicar(){g("lista").style.display=modo==="lista"?"none":"";cont.style.display=modo==="lista"?"block":"none";if(modo==="lista")lista()}
 const orig=pintar;
 pintar=async function(){await orig.apply(this,arguments);aplicar()};
 vs.onclick=e=>{const m=e.target.dataset?.m;if(!m)return;modo=m;try{localStorage.setItem("vista-trab",m)}catch(x){}marcar();aplicar()};
 aplicar()})();
+</script>
+<script>
+(function(){let L=[],I=0;
+const v=document.createElement("div");v.id="visor";
+v.innerHTML='<button class="vx" aria-label="Cerrar">✕</button><button class="vn vp" aria-label="Anterior">‹</button><img alt="Foto del trabajo"><button class="vn vs" aria-label="Siguiente">›</button><div class="vc"></div>';
+document.body.appendChild(v);
+const img=v.querySelector("img"),cnt=v.querySelector(".vc"),pb=v.querySelector(".vp"),sb2=v.querySelector(".vs");
+async function mostrar(){const src=await fotoSrc(L[I]);if(src)img.src=src;cnt.textContent=L.length>1?(I+1)+" / "+L.length:"";pb.style.display=sb2.style.display=L.length>1?"block":"none"}
+window.abrirVisor=function(lista,i){L=lista.filter(Boolean);if(!L.length)return;I=Math.min(Math.max(i||0,0),L.length-1);v.classList.add("on");mostrar()};
+function cerrar(){v.classList.remove("on");img.removeAttribute("src")}
+function mover(d){if(L.length<2)return;I=(I+d+L.length)%L.length;mostrar()}
+v.querySelector(".vx").onclick=cerrar;pb.onclick=e=>{e.stopPropagation();mover(-1)};sb2.onclick=e=>{e.stopPropagation();mover(1)};
+v.onclick=e=>{if(e.target===v)cerrar()};
+document.addEventListener("keydown",e=>{if(!v.classList.contains("on"))return;if(e.key==="Escape")cerrar();else if(e.key==="ArrowLeft")mover(-1);else if(e.key==="ArrowRight")mover(1)});
+document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("[data-fotos]");if(!el)return;e.stopPropagation();e.preventDefault();abrirVisor(el.dataset.fotos.split(","),0)},true);
+})();
 </script>
 </body>
 </html>
