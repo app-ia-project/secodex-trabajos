@@ -38,7 +38,7 @@ main{max-width:1100px;margin:18px auto 60px;padding:0 18px}
 .fecha{color:var(--mut)}
 .precio{font-weight:700}
 .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;color:#fff;margin-top:8px}
-.b-pendiente{background:var(--pend)}.b-encurso{background:var(--curso)}.b-terminado{background:var(--term)}.b-entregado{background:var(--entr)}.b-cobrado{background:var(--cobr)}
+.b-pendiente{background:var(--pend)}.b-encurso{background:var(--curso)}.b-terminado{background:var(--term)}.b-entregado{background:var(--entr)}.b-facturado{background:#0e7c86}.b-cobrado{background:var(--cobr)}
 .vacio{text-align:center;color:var(--mut);padding:70px 20px;font-size:15px}
 .velo{position:fixed;inset:0;background:rgba(20,18,14,.45);display:none;align-items:flex-start;justify-content:center;padding:30px 14px;overflow-y:auto;z-index:10}
 .velo.abierto{display:flex}
@@ -194,7 +194,7 @@ footer{color:#2b3a0c}
 <section id="vista-cobros" style="display:none">
 <div class="barra"><input class="busca" id="kbusca" placeholder="Buscar cliente o trabajo...">
 <select class="orden" id="kfiltro"><option value="">Todos</option><option value="sc">Sin cobrar</option><option value="sf">Sin facturar</option><option value="ok">Cobrados y facturados</option></select></div>
-<div class="kinfo">Marca la casilla para anotar que el trabajo está <b>facturado</b> o <b>cobrado</b> (en efectivo). Se guarda al momento.</div>
+<div class="kinfo">Marca la casilla para pasar el trabajo a <b>Facturado</b> o <b>Cobrado</b> (en efectivo). Se guarda al momento y cambia su estado.</div>
 <main><div id="klista"></div><div class="vacio" id="kvacio" style="display:none"></div></main>
 </section>
 <section id="vista-clientes" style="display:none">
@@ -233,7 +233,6 @@ footer{color:#2b3a0c}
 <div class="fila"><label>Observaciones</label><textarea id="f-obs" placeholder="Detalles, medidas, ideas, lo que pida el cliente..."></textarea></div>
 <div class="duo"><div class="fila"><label>Fecha de entrada</label><input type="date" id="f-fecha"></div><div class="fila"><label>Fecha de entrega</label><input type="date" id="f-entrega"></div></div>
 <div class="duo"><div class="fila"><label>Precio (€)</label><input type="number" min="0" step="0.01" id="f-precio" placeholder="0"></div><div class="fila"><label>Estado</label><select id="f-estado"></select></div></div>
-<div class="fila"><label class="checkl"><input type="checkbox" id="f-facturado"> Facturado <span class="hint">(ya se ha emitido la factura)</span></label></div>
 <div class="fila"><label class="checkl"><input type="checkbox" id="f-factura"> Necesita factura <span class="hint">(los datos fiscales están en la ficha del cliente)</span></label></div>
 <div class="fila"><label>Carpeta del trabajo en el PC</label>
 <div class="rutaw"><input id="f-carpeta" placeholder="Ej.: C:\Trabajos\Cliente\Cartel"><button class="btn" id="f-copiar" type="button">Copiar</button></div>
@@ -296,7 +295,7 @@ footer{color:#2b3a0c}
 const SUPABASE_URL="https://iffifhagkqsoyvlcalhg.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_bR-JIHkaNk-tS7cImXGDig_XlyV0ps5";
 const BUCKET="fotos";
-const ESTADOS=[["pendiente","Pendiente"],["encurso","En curso"],["terminado","Terminado"],["entregado","Entregado"],["cobrado","Cobrado"]];
+const ESTADOS=[["pendiente","Pendiente"],["encurso","En curso"],["terminado","Terminado"],["entregado","Entregado"],["facturado","Facturado"],["cobrado","Cobrado"]];
 let sb=null,trabajos=[],clientes=[],vista="trabajos",editId=null,editCli=null,fotosTmp=[],fotosNuevas={};
 const fotoCache={};
 const F={q:"",estados:new Set(),cliente:"",anio:"",mes:"",desde:"",hasta:"",orden:"desc",fact:""};
@@ -312,7 +311,8 @@ const cli=id=>clientes.find(c=>c.id===id);
 const nomCli=t=>cli(t.clienteId)?.nombre||"";
 const hoyISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const diasPara=f=>{if(!f)return null;return Math.round((new Date(f+"T12:00:00")-new Date(hoyISO()+"T12:00:00"))/864e5)};
-const entregaViva=t=>t.estado!=="entregado"&&t.estado!=="cobrado";
+const esFact=t=>t.estado==="facturado"||t.estado==="cobrado"||!!t.facturado;
+const entregaViva=t=>t.estado!=="entregado"&&t.estado!=="facturado"&&t.estado!=="cobrado";
 function plazoDe(t){if(!t.entrega)return null;
 if(!entregaViva(t))return{cls:"",txt:"Entrega: "+fFecha(t.entrega)};
 const d=diasPara(t.entrega);
@@ -326,7 +326,7 @@ function limpiarRuta(p){return String(p||"").trim().replace(/^["']+|["']+$/g,"")
 const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||""});
 const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||""});
 const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",fotos:t.fotos||[]});
-const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:r.estado||"pendiente",factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",fotos:r.fotos||[]});
+const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",fotos:r.fotos||[]});
 async function cargarTodo(){
 const[{data:cs,error:e1},{data:ts,error:e2}]=await Promise.all([sb.from("clientes").select("*"),sb.from("trabajos").select("*")]);
 if(e1||e2)throw e1||e2;
@@ -363,7 +363,7 @@ function suscribirCambios(){canal=sb.channel("datos")
 function visibles(){const q=norm(F.q).trim();
 let l=trabajos.filter(t=>{
 if(F.estados.size&&!F.estados.has(t.estado))return false;
-if(F.fact==="si"&&!t.facturado)return false;if(F.fact==="no"&&t.facturado)return false;
+if(F.fact==="si"&&!esFact(t))return false;if(F.fact==="no"&&esFact(t))return false;
 if(F.cliente&&t.clienteId!==F.cliente)return false;
 if(F.anio&&(t.fecha||"").slice(0,4)!==F.anio)return false;
 if(F.mes&&(t.fecha||"").slice(5,7)!==F.mes)return false;
@@ -386,7 +386,7 @@ const mk=(v,n)=>{const b=document.createElement("button");const on=v==="todos"?F
 b.onclick=()=>{if(v==="todos")F.estados.clear();else if(F.estados.has(v))F.estados.delete(v);else F.estados.add(v);pintarChips();pintar()};c.appendChild(b)};
 mk("todos","Todos");ESTADOS.forEach(([k,n])=>mk(k,n));
 const mf=(v,n)=>{const b=document.createElement("button");b.className="chip"+(F.fact===v?" on":"");b.textContent=n;b.onclick=()=>{F.fact=F.fact===v?"":v;pintarChips();pintar()};c.appendChild(b)};
-mf("si","✅ Facturado");mf("no","Sin facturar")}
+}
 function sincronizarFiltros(){$("busca").value=F.q;$("fcliente").value=F.cliente;$("fanio").value=F.anio;$("fmes").value=F.mes;$("fdesde").value=F.desde;$("fhasta").value=F.hasta;$("orden").value=F.orden;pintarChips()}
 /* --- carpeta: copiar ruta --- */
 function enlaceCarpeta(t){const r=limpiarRuta(t.carpeta);
@@ -408,7 +408,7 @@ w.querySelectorAll(".item").forEach(el=>el.onclick=()=>abrir(el.dataset.id))}
 async function pintar(){
 const res=$("resumen");let porCobrar=0;trabajos.forEach(t=>{if(t.estado!=="cobrado")porCobrar+=Number(t.precio)||0});
 const nven=trabajos.filter(t=>t.entrega&&entregaViva(t)&&diasPara(t.entrega)<0).length;
-res.innerHTML=ESTADOS.map(([k,n])=>{const c=trabajos.filter(t=>t.estado===k).length;return c?`<span class="pill">${n}: <b>${c}</b></span>`:""}).join("")+`<span class="pill">Facturados: <b>${trabajos.filter(t=>t.facturado).length}</b></span><span class="pill">Clientes: <b>${clientes.length}</b></span><span class="pill dinero">Pendiente de cobro: <b>${eur(porCobrar)}</b></span>`+(nven?`<span class="pill alerta">Entregas vencidas: <b>${nven}</b></span>`:"");
+res.innerHTML=ESTADOS.map(([k,n])=>{const c=trabajos.filter(t=>t.estado===k).length;return c?`<span class="pill">${n}: <b>${c}</b></span>`:""}).join("")+`<span class="pill">Clientes: <b>${clientes.length}</b></span><span class="pill dinero">Pendiente de cobro: <b>${eur(porCobrar)}</b></span>`+(nven?`<span class="pill alerta">Entregas vencidas: <b>${nven}</b></span>`:"");
 pintarAvisos();
 if(vista==="clientes"){pintarClientes();return}
 if(vista==="cobros"){pintarCobros();return}
@@ -425,22 +425,22 @@ card.innerHTML=`<div class="thumb"${src?` style="background-image:url('${src}')"
 <div class="cuerpo"><div class="cli">${esc(nomCli(t))||"Sin cliente"}</div>
 <div class="trab">${esc(t.trabajo)||""}</div>
 <div class="meta"><span class="fecha">${fFecha(t.fecha)}${nfotos?" · "+nfotos+" foto"+(nfotos>1?"s":""):""}</span><span class="precio">${eur(t.precio)}</span></div>
-${p?`<div class="plazo ${p.cls}">${p.txt}</div>`:""}<span class="badge b-${t.estado}">${nombreEstado(t.estado)}</span>${t.factura?`<span class="pillfac">🧾 Factura</span>`:""}${t.facturado?`<span class="pillfac ok">✅ Facturado</span>`:""}<br>${enlaceCarpeta(t)}${urlWA(cli(t.clienteId)?.tel)?`<a class="wa" href="${urlWA(cli(t.clienteId).tel)}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(nomCli(t))}" onclick="event.stopPropagation()">WhatsApp</a>`:""}</div>`;
+${p?`<div class="plazo ${p.cls}">${p.txt}</div>`:""}<span class="badge b-${t.estado}">${nombreEstado(t.estado)}</span>${t.factura?`<span class="pillfac">🧾 Factura</span>`:""}<br>${enlaceCarpeta(t)}${urlWA(cli(t.clienteId)?.tel)?`<a class="wa" href="${urlWA(cli(t.clienteId).tel)}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(nomCli(t))}" onclick="event.stopPropagation()">WhatsApp</a>`:""}</div>`;
 card.onclick=()=>abrir(t.id);grid.appendChild(card)}}
 /* --- clientes --- */
 function trabajosDe(id){return trabajos.filter(t=>t.clienteId===id)}
 function pintarCobros(){const q=norm($("kbusca").value).trim(),f=$("kfiltro").value;
-const l=trabajos.filter(t=>{const cob=t.estado==="cobrado",fac=!!t.facturado;
+const l=trabajos.filter(t=>{const cob=t.estado==="cobrado",fac=esFact(t);
 if(f==="sc"&&cob)return false;if(f==="sf"&&fac)return false;if(f==="ok"&&!(cob&&fac))return false;
 return !q||q.split(/\s+/).every(w=>norm(nomCli(t)+" "+(t.trabajo||"")).includes(w))}).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
 const g=$("klista");g.innerHTML="";const v=$("kvacio");v.style.display=l.length?"none":"block";v.textContent="No hay trabajos que mostrar.";
 if(l.length){const h=document.createElement("div");h.className="krow hdr";h.innerHTML="<span>Trabajo</span><span style='text-align:right'>Importe</span><span style='text-align:center'>Facturado</span><span style='text-align:center'>Cobrado</span>";g.appendChild(h)}
-l.forEach(t=>{const cob=t.estado==="cobrado",fac=!!t.facturado;const d=document.createElement("div");d.className="krow"+(cob&&fac?" hecho":"");
+l.forEach(t=>{const cob=t.estado==="cobrado",fac=esFact(t);const d=document.createElement("div");d.className="krow"+(cob&&fac?" hecho":"");
 d.innerHTML=`<div class="nm"><b>${esc(nomCli(t))||"Sin cliente"}</b><span>${esc(t.trabajo)||"(sin descripción)"} · ${fFecha(t.fecha)}</span></div><div class="pr">${t.precio==null?"":eur(t.precio)}</div>
-<label class="kx"><input type="checkbox" data-k="f" ${fac?"checked":""}>${fac?"Facturado":"Sin facturar"}</label><label class="kx"><input type="checkbox" data-k="c" ${cob?"checked":""}>${cob?"Cobrado":"Sin cobrar"}</label>`;
+<label class="kx"><input type="checkbox" data-k="f" ${fac?"checked":""} ${cob?"disabled":""}>${fac?"Facturado":"Sin facturar"}</label><label class="kx"><input type="checkbox" data-k="c" ${cob?"checked":""}>${cob?"Cobrado":"Sin cobrar"}</label>`;
 d.querySelectorAll("input").forEach(i=>i.onchange=()=>marcarCobro(t,i.dataset.k,i.checked));g.appendChild(d)})}
 async function marcarCobro(t,k,on){const old={estado:t.estado,facturado:t.facturado,ts:t.ts};
-if(k==="f")t.facturado=on;else t.estado=on?"cobrado":"entregado";t.ts=Date.now();
+if(k==="f")t.estado=on?"facturado":"entregado";else t.estado=on?"cobrado":(t.factura?"facturado":"entregado");if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado});t.ts=Date.now();
 try{await guardarTrabajoBD(t)}catch(e){Object.assign(t,old);alert("No se pudo guardar: "+(e.message||e))}
 pintar()}
 function urlWA(t){let d=String(t||"").trim();const plus=d.startsWith("+");d=d.replace(/\D/g,"");if(!d)return"";
@@ -467,7 +467,7 @@ $("c-tel").value=c?.tel||"";$("c-email").value=c?.email||"";$("c-notas").value=c
 $("c-facnombre").value=c?.fac_nombre||"";$("c-facnif").value=c?.fac_nif||"";$("c-facdir").value=c?.fac_dir||"";$("c-faccp").value=c?.fac_cp||"";$("c-facciudad").value=c?.fac_ciudad||"";
 const ts=c?trabajosDe(id):[];$("c-trabajos-w").style.display=ts.length?"block":"none";
 $("c-trlabel").textContent="Trabajos ("+ts.length+")";
-$("c-trabajos").innerHTML=ts.sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")).map(t=>`<div>${fFecha(t.fecha)} · ${esc(t.trabajo)||"(sin descripción)"} · ${nombreEstado(t.estado)}${t.entrega?" · entrega "+fFecha(t.entrega):""}${t.facturado?" · ✅ facturado":t.factura?" · 🧾":""}</div>`).join("");
+$("c-trabajos").innerHTML=ts.sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")).map(t=>`<div>${fFecha(t.fecha)} · ${esc(t.trabajo)||"(sin descripción)"} · ${nombreEstado(t.estado)}${t.entrega?" · entrega "+fFecha(t.entrega):""}${t.factura?" · 🧾":""}</div>`).join("");
 $("c-borrar").style.display=c?"inline-block":"none";$("c-ver").style.display=ts.length?"inline-block":"none";
 $("cvelo").classList.add("abierto")}
 function cerrarCli(){$("cvelo").classList.remove("abierto");editCli=null;if(recargaPendiente){recargaPendiente=false;marcarRecarga()}}
@@ -501,7 +501,7 @@ pintarSelCli(t?.clienteId||(!id&&F.cliente)||"");
 $("n-nombre").value="";$("n-tel").value="";$("n-email").value="";
 $("f-trabajo").value=t?.trabajo||"";$("f-obs").value=t?.obs||"";
 $("f-fecha").value=t?.fecha||new Date().toISOString().slice(0,10);$("f-entrega").value=t?.entrega||"";
-$("f-precio").value=t?.precio??"";$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;$("f-facturado").checked=!!t?.facturado;
+$("f-precio").value=t?.precio??"";$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;
 $("f-carpeta").value=t?.carpeta||"";
 fotosTmp=t?[...(t.fotos||[])]:[];fotosNuevas={};pintarFotosTmp();
 $("m-borrar").style.display=t?"inline-block":"none";
@@ -516,8 +516,8 @@ clientes.push(c)}
 clienteId=c.id}
 const datos={clienteId,trabajo:$("f-trabajo").value.trim(),obs:$("f-obs").value.trim(),fecha:$("f-fecha").value,entrega:$("f-entrega").value||"",
 precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,carpeta:limpiarRuta($("f-carpeta").value),fotos:fotosTmp};
-const fchk=$("f-facturado").checked;let t;if(editId){t=trabajos.find(x=>x.id===editId);Object.assign(t,datos);if(fchk||t.facturado!==undefined)t.facturado=fchk}
-else{t={id:uid(),ts:Date.now(),...datos};if(fchk)t.facturado=true;trabajos.push(t)}
+let t;if(editId){t=trabajos.find(x=>x.id===editId);Object.assign(t,datos);if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado})}
+else{t={id:uid(),ts:Date.now(),...datos};trabajos.push(t)}
 try{await guardarTrabajoBD(t)}catch(e){alert("No se pudo guardar: "+(e.message||e));return}
 cerrar();pintar()}
 async function borrarModal(){if(!editId)return;if(!confirm("¿Eliminar este trabajo y sus fotos?"))return;
