@@ -22,7 +22,7 @@ h1{font-size:26px;letter-spacing:-.4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--mut)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.ptags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.ptag.taller{background:#16200a;color:#e4f58a;border-color:#16200a}.ptag{display:inline-block;font-size:11px;font-weight:600;background:#eef3da;color:#3d4c1e;border:1px solid #d9e3b4;border-radius:999px;padding:1px 8px;white-space:nowrap}.lrow .ldesc .ptags{white-space:normal}
+.prcard .cuerpo{padding:14px 16px}.prbtns{display:flex;gap:8px;margin-top:8px}.ptags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.ptag.taller{background:#16200a;color:#e4f58a;border-color:#16200a}.ptag{display:inline-block;font-size:11px;font-weight:600;background:#eef3da;color:#3d4c1e;border:1px solid #d9e3b4;border-radius:999px;padding:1px 8px;white-space:nowrap}.lrow .ldesc .ptags{white-space:normal}
 select.orden{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;background:var(--card);color:var(--ink)}
 .btn{border:none;border-radius:10px;padding:9px 16px;font-size:14px;cursor:pointer;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 .btn.prim{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
@@ -366,8 +366,9 @@ const BUCKET="fotos";
 const ESTADOS=[["pendiente","Pendiente"],["encurso","En curso"],["terminado","Terminado"],["entregado","Entregado"],["facturado","Facturado"],["cobrado","Cobrado"]];
 let sb=null,trabajos=[],clientes=[],vista="trabajos",editId=null,editCli=null,fotosTmp=[],fotosNuevas={};
 const fotoCache={};
-const PROCESOS=[["bordado","Bordado"],["sublimacion","Sublimación"],["dtf-textil","DTF textil"],["vinilo-corte","Vinilo textil de corte"],["vinilo-impresion","Vinilo textil de impresión"],["pvc3","Soporte PVC 3mm"],["pvc5","Soporte PVC 5mm"],["dtf-directa","DTF impresión directa"],["dtf-uvi","DTF UVI"],["pegasus","Soporte Pegasus"],["dibon","Soporte Dibón"],["metacrilato","Metacrilato"],["lona","Lona"],["rollup85","Roll-up 85"],["rollup1","Roll-up 1 Metro"],["tazas","Tazas"],["externo","Proveedor externo"]];
-const nomProc=k=>(PROCESOS.find(p=>p[0]===k)||[k,k])[1];
+const PROC_DEF=["Bordado", "Sublimación", "DTF textil", "Vinilo textil de corte", "Vinilo textil de impresión", "Soporte PVC 3mm", "Soporte PVC 5mm", "DTF impresión directa", "DTF UVI", "Soporte Pegasus", "Soporte Dibón", "Metacrilato", "Lona", "Roll-up 85", "Roll-up 1 Metro", "Tazas", "Proveedor externo"];const PROC_LEG={"bordado": "Bordado", "sublimacion": "Sublimación", "dtf-textil": "DTF textil", "vinilo-corte": "Vinilo textil de corte", "vinilo-impresion": "Vinilo textil de impresión", "pvc3": "Soporte PVC 3mm", "pvc5": "Soporte PVC 5mm", "dtf-directa": "DTF impresión directa", "dtf-uvi": "DTF UVI", "pegasus": "Soporte Pegasus", "dibon": "Soporte Dibón", "metacrilato": "Metacrilato", "lona": "Lona", "rollup85": "Roll-up 85", "rollup1": "Roll-up 1 Metro", "tazas": "Tazas", "externo": "Proveedor externo"};
+let PROCESOS=PROC_DEF.map(n=>[n,n]);let procTabla=false;
+const nomProc=k=>PROC_LEG[k]||k;
 const tagsProc=t=>(t.taller?`<span class="ptag taller">🔧 Taller</span>`:"")+((t.procesos&&t.procesos.length)?t.procesos.map(k=>`<span class="ptag">${esc(nomProc(k))}</span>`).join(""):"");
 let procsTmp=new Set();
 const F={taller:"",procs:new Set(),q:"",estados:new Set(),cliente:"",anio:"",mes:"",desde:"",hasta:"",orden:"desc",fact:""};
@@ -398,11 +399,13 @@ function limpiarRuta(p){return String(p||"").trim().replace(/^["']+|["']+$/g,"")
 const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",...((c.carpeta||c._col)?{carpeta:c.carpeta||""}:{})});
 const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",carpeta:c.carpeta||"",_col:c.carpeta!==undefined});
 const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",...(((t.procesos&&t.procesos.length)||t._pcol)?{procesos:t.procesos||[]}:{}),...((t.taller||t._tcol)?{taller:!!t.taller}:{}),fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
-const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",procesos:Array.isArray(r.procesos)?r.procesos:[],_pcol:r.procesos!==undefined,taller:!!r.taller,_tcol:r.taller!==undefined,fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
+const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",procesos:Array.isArray(r.procesos)?r.procesos.map(k=>PROC_LEG[k]||k):[],_pcol:r.procesos!==undefined,taller:!!r.taller,_tcol:r.taller!==undefined,fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
 async function cargarTodo(){
 const[{data:cs,error:e1},{data:ts,error:e2}]=await Promise.all([sb.from("clientes").select("*"),sb.from("trabajos").select("*")]);
 if(e1||e2)throw e1||e2;
-clientes=(cs||[]).map(cliDeFila);trabajos=(ts||[]).map(trabDeFila)}
+clientes=(cs||[]).map(cliDeFila);trabajos=(ts||[]).map(trabDeFila);await cargarProcesos()}
+async function cargarProcesos(){try{const{data,error}=await sb.from("procesos").select("*");if(error||!Array.isArray(data))throw error||new Error("sin tabla");procTabla=true;PROCESOS=[...data].sort((a,b)=>((a.orden||0)-(b.orden||0))||String(a.nombre).localeCompare(String(b.nombre),"es")).map(r=>[r.nombre,r.nombre])}catch(e){procTabla=false;PROCESOS=PROC_DEF.map(n=>[n,n])}
+for(const k of [...F.procs])if(!PROCESOS.some(p=>p[0]===k))F.procs.delete(k)}
 async function subirFotosPendientes(){for(const id of Object.keys(fotosNuevas)){
 const{error}=await sb.storage.from(BUCKET).upload(id,fotosNuevas[id],{contentType:"image/jpeg",upsert:true});
 if(error)throw error;delete fotosNuevas[id]}}
@@ -430,6 +433,7 @@ clearTimeout(tRecarga);tRecarga=setTimeout(async()=>{try{await cargarTodo();pint
 function suscribirCambios(){canal=sb.channel("datos")
 .on("postgres_changes",{event:"*",schema:"public",table:"trabajos"},marcarRecarga)
 .on("postgres_changes",{event:"*",schema:"public",table:"clientes"},marcarRecarga)
+.on("postgres_changes",{event:"*",schema:"public",table:"procesos"},marcarRecarga)
 .subscribe()}
 /* ====== filtros combinables ====== */
 function visibles(){const q=norm(F.q).trim();
@@ -456,7 +460,7 @@ if(F.anio&&!anios.includes(F.anio))anios.push(F.anio);
 $("fanio").innerHTML='<option value="">Todos</option>'+anios.map(a=>`<option>${a}</option>`).join("");$("fanio").value=F.anio;
 $("fmes").innerHTML='<option value="">Todos</option>'+MESES.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}">${m}</option>`).join("");$("fmes").value=F.mes}
 function pintarChipsP(){const c=$("chipsp");if(!c)return;c.innerHTML="";const mk=(v,n)=>{const b=document.createElement("button");const on=v==="todos"?F.procs.size===0:F.procs.has(v);b.className="chip"+(on?" on":"");b.textContent=n;b.onclick=()=>{if(v==="todos")F.procs.clear();else if(F.procs.has(v))F.procs.delete(v);else F.procs.add(v);pintarChipsP();pintar()};c.appendChild(b)};mk("todos","Todos");PROCESOS.forEach(([k,n])=>mk(k,n))}
-function pintarProcsForm(){const c=$("f-procs");c.innerHTML="";PROCESOS.forEach(([k,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(procsTmp.has(k)?" on":"");b.textContent=n;b.onclick=()=>{if(procsTmp.has(k))procsTmp.delete(k);else procsTmp.add(k);b.classList.toggle("on",procsTmp.has(k))};c.appendChild(b)})}
+function pintarProcsForm(){const c=$("f-procs");c.innerHTML="";const lista=[...PROCESOS,...[...procsTmp].filter(k=>!PROCESOS.some(p=>p[0]===k)).map(k=>[k,k])];lista.forEach(([k,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(procsTmp.has(k)?" on":"");b.textContent=n;b.onclick=()=>{if(procsTmp.has(k))procsTmp.delete(k);else procsTmp.add(k);b.classList.toggle("on",procsTmp.has(k))};c.appendChild(b)})}
 function pintarChipsT(){const c=$("chipst");if(!c)return;c.innerHTML="";[["","Todos"],["si","Taller"],["no","Recogida"]].forEach(([v,n])=>{const b=document.createElement("button");b.className="chip"+(F.taller===v?" on":"");b.textContent=n;b.onclick=()=>{F.taller=v;pintarChipsT();pintar()};c.appendChild(b)})}
 function pintarChips(){pintarChipsP();pintarChipsT();const c=$("chips");c.innerHTML="";
 const mk=(v,n)=>{const b=document.createElement("button");const on=v==="todos"?F.estados.size===0:F.estados.has(v);b.className="chip"+(on?" on":"");b.textContent=n;
@@ -602,7 +606,7 @@ try{await guardarClienteBD(c)}catch(e){alert("No se pudo guardar el cliente: "+(
 clientes.push(c)}
 clienteId=c.id}
 const datos={clienteId,trabajo:$("f-trabajo").value.trim(),obs:$("f-obs").value.trim(),fecha:$("f-fecha").value,entrega:$("f-entrega").value||"",
-precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,carpeta:limpiarRuta($("f-carpeta").value),procesos:PROCESOS.map(p=>p[0]).filter(k=>procsTmp.has(k)),taller:$("f-taller").checked,fotos:fotosTmp,fotoNotas:Object.fromEntries(Object.entries(notasTmp).filter(([k,v])=>fotosTmp.includes(k)&&String(v).trim()).map(([k,v])=>[k,String(v).trim()]))};
+precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,carpeta:limpiarRuta($("f-carpeta").value),procesos:[...PROCESOS.map(p=>p[0]).filter(k=>procsTmp.has(k)),...[...procsTmp].filter(k=>!PROCESOS.some(p=>p[0]===k))],taller:$("f-taller").checked,fotos:fotosTmp,fotoNotas:Object.fromEntries(Object.entries(notasTmp).filter(([k,v])=>fotosTmp.includes(k)&&String(v).trim()).map(([k,v])=>[k,String(v).trim()]))};
 let t;if(editId){t=trabajos.find(x=>x.id===editId);Object.assign(t,datos);if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado})}
 else{t={id:uid(),ts:Date.now(),...datos};trabajos.push(t)}
 try{await guardarTrabajoBD(t)}catch(e){const m=String(e.message||e);alert(/procesos|taller/i.test(m)?"Falta crear una columna nueva en Supabase (ejecuta el SQL que te pasamos). Detalle: "+m:"No se pudo guardar: "+m);return}
@@ -944,6 +948,42 @@ vs.onclick=e=>{const m=e.target.dataset&&e.target.dataset.m;if(!m)return;window.
 (function(){
 document.getElementById("c-copiar").onclick=async()=>{const i=document.getElementById("c-carpeta"),b=document.getElementById("c-copiar"),r=limpiarRuta(i.value);if(!r)return;try{await navigator.clipboard.writeText(r)}catch(e){i.select();document.execCommand("copy")}b.textContent="Copiada";setTimeout(()=>b.textContent="Copiar",1500)};
 document.getElementById("f-clisel").addEventListener("change",e=>{const f=document.getElementById("f-carpeta");const c=cli(e.target.value);const nuevo=(c&&c.carpeta)||"";if(!f.value||f.value===window.__carpAuto){f.value=nuevo;window.__carpAuto=nuevo}});
+})();
+</script>
+<script>
+(function(){
+const $$=id=>document.getElementById(id);
+const sec=document.createElement("section");sec.id="vista-procesos";sec.style.display="none";
+sec.innerHTML='<div class="barra"><input class="busca" id="pr-in" placeholder="Escribe un proceso nuevo, ej.: Rotulación"><button class="btn prim" id="pr-add" type="button">+ Añadir proceso</button></div><div class="nota" id="pr-aviso" style="display:none;margin:8px 4px;color:#a33"></div><main><div class="grid" id="prlista"></div></main>';
+$$("vista-clientes").parentNode.insertBefore(sec,$$("vista-clientes").nextSibling);
+const tabs=document.querySelector(".tabs"),tb=document.createElement("button");tb.className="tab";tb.id="tab-procesos";tb.textContent="Procesos";tabs.insertBefore(tb,$$("tab-presupuestos")||$$("tab-cobros"));
+function pintarPr(){const l=$$("prlista");l.innerHTML="";
+const av=$$("pr-aviso");av.style.display=procTabla?"none":"block";av.textContent="Falta crear la tabla de procesos en Supabase (el SQL que te pasamos). Mientras tanto se usa la lista por defecto y no se puede cambiar.";
+PROCESOS.forEach(([k])=>{const ts=trabajos.filter(t=>(t.procesos||[]).includes(k));const act=ts.filter(t=>t.estado==="pendiente"||t.estado==="encurso").length,tal=ts.filter(t=>t.taller&&(t.estado==="pendiente"||t.estado==="encurso")).length;
+const c=document.createElement("div");c.className="card prcard";
+c.innerHTML='<div class="cuerpo"><div class="cli"></div><div class="trab"></div><div class="prbtns"><button class="carpeta" data-a="ver" type="button">Ver trabajos</button><button class="carpeta" data-a="quitar" type="button">Quitar</button></div></div>';
+c.querySelector(".cli").textContent=k;
+c.querySelector(".trab").textContent=ts.length+(ts.length===1?" trabajo":" trabajos")+" · "+act+" por hacer"+(tal?" ("+tal+" en taller)":"");
+c.querySelector('[data-a="ver"]').onclick=()=>{F.procs=new Set([k]);F.estados.clear();F.taller="";F.fact="";cambiarVista("trabajos")};
+c.querySelector('[data-a="quitar"]').onclick=()=>quitar(k,ts.length);
+l.appendChild(c)});
+if(!PROCESOS.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="No hay procesos. Escribe uno arriba y pulsa Añadir.";l.appendChild(v)}}
+async function quitar(k,n){if(!procTabla){alert("Falta crear la tabla de procesos en Supabase.");return}
+if(!confirm("¿Quitar \u00ab"+k+"\u00bb de la lista?"+(n?" Los "+n+" trabajos que ya lo tienen lo conservan.":"")))return;
+const{error}=await sb.from("procesos").delete().eq("nombre",k);if(error){alert("No se pudo quitar: "+(error.message||error));return}
+PROCESOS=PROCESOS.filter(p=>p[0]!==k);F.procs.delete(k);pintarPr();pintarChipsP()}
+async function anadir(){const i=$$("pr-in");const n=i.value.trim().replace(/\s+/g," ");if(!n)return;
+if(!procTabla){alert("Falta crear la tabla de procesos en Supabase.");return}
+if(PROCESOS.some(p=>p[0].toLowerCase()===n.toLowerCase())){alert("Ese proceso ya está en la lista.");return}
+const{data:ex}=await sb.from("procesos").select("orden");const orden=Math.max(0,...(ex||[]).map(r=>r.orden||0))+1;
+const{error}=await sb.from("procesos").upsert({nombre:n,orden});if(error){alert("No se pudo añadir: "+(error.message||error));return}
+PROCESOS.push([n,n]);i.value="";pintarPr();pintarChipsP()}
+tb.onclick=()=>cambiarVista("procesos");$$("pr-add").onclick=anadir;
+$$("pr-in").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();anadir()}});
+const orig2=cambiarVista;
+cambiarVista=function(v){sec.style.display="none";tb.classList.remove("on");
+if(v==="procesos"){vista=v;["trabajos","clientes","cobros","presupuestos"].forEach(x=>{const e=$$("vista-"+x);if(e)e.style.display="none";const t=$$("tab-"+x);if(t)t.classList.remove("on")});sec.style.display="block";tb.classList.add("on");pintarAvisos();pintarPr();return}
+orig2(v)};
 })();
 </script>
 </body>
