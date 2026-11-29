@@ -425,7 +425,7 @@ card.innerHTML=`<div class="thumb"${src?` style="background-image:url('${src}')"
 <div class="cuerpo"><div class="cli">${esc(nomCli(t))||"Sin cliente"}</div>
 <div class="trab">${esc(t.trabajo)||""}</div>
 <div class="meta"><span class="fecha">${fFecha(t.fecha)}${nfotos?" · "+nfotos+" foto"+(nfotos>1?"s":""):""}</span><span class="precio">${eur(t.precio)}</span></div>
-${p?`<div class="plazo ${p.cls}">${p.txt}</div>`:""}<span class="badge b-${t.estado}">${nombreEstado(t.estado)}</span>${t.factura?`<span class="pillfac">🧾 Factura</span>`:""}${t.facturado?`<span class="pillfac ok">✅ Facturado</span>`:""}<br>${enlaceCarpeta(t)}</div>`;
+${p?`<div class="plazo ${p.cls}">${p.txt}</div>`:""}<span class="badge b-${t.estado}">${nombreEstado(t.estado)}</span>${t.factura?`<span class="pillfac">🧾 Factura</span>`:""}${t.facturado?`<span class="pillfac ok">✅ Facturado</span>`:""}<br>${enlaceCarpeta(t)}${urlWA(cli(t.clienteId)?.tel)?`<a class="wa" href="${urlWA(cli(t.clienteId).tel)}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(nomCli(t))}" onclick="event.stopPropagation()">WhatsApp</a>`:""}</div>`;
 card.onclick=()=>abrir(t.id);grid.appendChild(card)}}
 /* --- clientes --- */
 function trabajosDe(id){return trabajos.filter(t=>t.clienteId===id)}
@@ -445,7 +445,7 @@ try{await guardarTrabajoBD(t)}catch(e){Object.assign(t,old);alert("No se pudo gu
 pintar()}
 function urlWA(t){let d=String(t||"").trim();const plus=d.startsWith("+");d=d.replace(/\D/g,"");if(!d)return"";
 if(!plus&&d.startsWith("00"))d=d.slice(2);else if(!plus&&/^[6-9]\d{8}$/.test(d))d="34"+d;
-return d.length>=10&&d.length<=15?"https://wa.me/"+d:""}
+return d.length>=10&&d.length<=15?"https://web.whatsapp.com/send?phone="+d:""}
 function pintarClientes(){const q=norm($("cbusca").value).trim();
 const l=clientes.filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
 const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=l.length?"none":"block";
@@ -766,8 +766,8 @@ background-image:var(--lg);background-size:300px 300px;background-repeat:repeat}
 #vista-presupuestos .ptot{background:#fff!important;box-shadow:0 1px 4px rgba(60,80,20,.12)}
 .velo{background:rgba(40,50,20,.35)!important}
 @media(max-width:520px){.tab{padding:10px 9px!important;font-size:14px!important}.tabs{gap:0!important}}
-.linea a.wa{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:999px;background:#e7f6ec;color:#1b7a3d;font-size:12px;font-weight:700;text-decoration:none;border:1px solid #bfe3cb;vertical-align:1px}
-.linea a.wa:hover{background:#d3efdc}
+a.wa{display:inline-block;margin-left:6px;margin-top:6px;padding:2px 10px;border-radius:999px;background:#e7f6ec;color:#1b7a3d;font-size:12px;font-weight:700;text-decoration:none;border:1px solid #bfe3cb;vertical-align:1px}
+a.wa:hover{background:#d3efdc}
 </style>
 </body>
 </html>
