@@ -196,6 +196,11 @@ footer{color:#2b3a0c}
 #visor .vs{right:14px;top:50%;margin-top:-22px}
 #visor .vc{margin-top:12px;color:#e8ecd8;font-size:14px}
 </style>
+<style>
+.fwrap{display:flex;flex-direction:column;gap:5px;width:120px}
+.fcap{width:100%;box-sizing:border-box;padding:6px 8px;font-size:12px;border:1px solid #dcdcd4;border-radius:8px;background:#fff;font-family:inherit}
+#visor .vd{margin-top:12px;max-width:90vw;color:#fff;font-size:17px;font-weight:600;text-align:center;line-height:1.35;display:none}
+</style>
 </head>
 <body>
 <header>
@@ -362,8 +367,8 @@ function limpiarRuta(p){return String(p||"").trim().replace(/^["']+|["']+$/g,"")
 /* ====== capa de datos (Supabase) ====== */
 const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||""});
 const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||""});
-const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",fotos:t.fotos||[]});
-const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",fotos:r.fotos||[]});
+const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
+const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
 async function cargarTodo(){
 const[{data:cs,error:e1},{data:ts,error:e2}]=await Promise.all([sb.from("clientes").select("*"),sb.from("trabajos").select("*")]);
 if(e1||e2)throw e1||e2;
@@ -458,7 +463,7 @@ for(const t of l){const card=document.createElement("div");card.className="card"
 let src=t.fotos&&t.fotos.length?await fotoSrc(t.fotos[0]):null;
 const nfotos=t.fotos?t.fotos.length:0;
 const p=plazoDe(t);
-card.innerHTML=`<div class="thumb"${src?` data-fotos="${esc((t.fotos||[]).join(","))}" title="Ver foto" style="background-image:url('${src}')"`:``}>${src?"":"sin foto"}</div>
+card.innerHTML=`<div class="thumb"${src?` data-fotos="${esc((t.fotos||[]).join(","))}" data-notas="${esc(JSON.stringify(t.fotoNotas||{}))}" title="Ver foto" style="background-image:url('${src}')"`:``}>${src?"":"sin foto"}</div>
 <div class="cuerpo"><div class="cli">${esc(nomCli(t))||"Sin cliente"}</div>
 <div class="trab">${esc(t.trabajo)||""}</div>
 <div class="meta"><span class="fecha">${fFecha(t.fecha)}${nfotos?" · "+nfotos+" foto"+(nfotos>1?"s":""):""}</span><span class="precio">${eur(t.precio)}</span></div>
@@ -525,9 +530,10 @@ function cambiarVista(v){vista=v;$("vista-trabajos").style.display=v==="trabajos
 $("tab-trabajos").classList.toggle("on",v==="trabajos");$("tab-clientes").classList.toggle("on",v==="clientes");
 if(v==="trabajos"){pintarFiltroCli();sincronizarFiltros()}pintar()}
 /* --- modal de trabajo --- */
+let notasTmp={};
 async function pintarFotosTmp(){const w=$("f-fotos");w.innerHTML="";
-for(let i=0;i<fotosTmp.length;i++){const d=document.createElement("div");d.className="foto";const src=await fotoSrc(fotosTmp[i]);if(src){d.style.backgroundImage=`url('${src}')`;d.title="Ver foto";d.onclick=()=>abrirVisor(fotosTmp.slice(),i);const vv=document.createElement("span");vv.className="ver";vv.textContent="🔍 Ver";d.appendChild(vv)}
-const b=document.createElement("button");b.textContent="✕";b.onclick=async(ev)=>{ev.stopPropagation();const id=fotosTmp.splice(i,1)[0];if(fotosNuevas[id]){delete fotosNuevas[id]}else{await borrarFotoBD(id)}pintarFotosTmp()};d.appendChild(b);w.appendChild(d)}
+for(let i=0;i<fotosTmp.length;i++){const d=document.createElement("div");d.className="foto";const src=await fotoSrc(fotosTmp[i]);if(src){d.style.backgroundImage=`url('${src}')`;d.title="Ver foto";d.onclick=()=>abrirVisor(fotosTmp.slice(),i,notasTmp);const vv=document.createElement("span");vv.className="ver";vv.textContent="🔍 Ver";d.appendChild(vv)}
+const b=document.createElement("button");b.textContent="✕";b.onclick=async(ev)=>{ev.stopPropagation();const id=fotosTmp.splice(i,1)[0];delete notasTmp[id];if(fotosNuevas[id]){delete fotosNuevas[id]}else{await borrarFotoBD(id)}pintarFotosTmp()};d.appendChild(b);const wr=document.createElement("div");wr.className="fwrap";wr.appendChild(d);const ci=document.createElement("input");ci.type="text";ci.className="fcap";ci.maxLength=120;ci.placeholder="Descripción";ci.value=notasTmp[fotosTmp[i]]||"";const idf=fotosTmp[i];ci.oninput=()=>{const v=ci.value.replace(/\s+/g," ").trimStart();if(v.trim())notasTmp[idf]=v;else delete notasTmp[idf]};wr.appendChild(ci);w.appendChild(wr)}
 const add=document.createElement("button");add.className="addfoto";add.textContent="+";add.title="Añadir fotos";add.onclick=()=>$("f-addfoto").click();w.appendChild(add)}
 function pintarSelCli(sel){const s=$("f-clisel");
 s.innerHTML='<option value="">— Elige un cliente —</option>'+[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("")+'<option value="__nuevo">+ Nuevo cliente…</option>';
@@ -540,7 +546,7 @@ $("f-trabajo").value=t?.trabajo||"";$("f-obs").value=t?.obs||"";
 $("f-fecha").value=t?.fecha||new Date().toISOString().slice(0,10);$("f-entrega").value=t?.entrega||"";
 $("f-precio").value=t?.precio??"";$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;
 $("f-carpeta").value=t?.carpeta||"";
-fotosTmp=t?[...(t.fotos||[])]:[];fotosNuevas={};pintarFotosTmp();
+fotosTmp=t?[...(t.fotos||[])]:[];notasTmp=t?{...(t.fotoNotas||{})}:{};fotosNuevas={};pintarFotosTmp();
 $("m-borrar").style.display=t?"inline-block":"none";
 $("velo").classList.add("abierto")}
 function cerrar(){$("velo").classList.remove("abierto");editId=null;fotosTmp=[];fotosNuevas={};if(recargaPendiente){recargaPendiente=false;marcarRecarga()}}
@@ -552,7 +558,7 @@ try{await guardarClienteBD(c)}catch(e){alert("No se pudo guardar el cliente: "+(
 clientes.push(c)}
 clienteId=c.id}
 const datos={clienteId,trabajo:$("f-trabajo").value.trim(),obs:$("f-obs").value.trim(),fecha:$("f-fecha").value,entrega:$("f-entrega").value||"",
-precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,carpeta:limpiarRuta($("f-carpeta").value),fotos:fotosTmp};
+precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,carpeta:limpiarRuta($("f-carpeta").value),fotos:fotosTmp,fotoNotas:Object.fromEntries(Object.entries(notasTmp).filter(([k,v])=>fotosTmp.includes(k)&&String(v).trim()).map(([k,v])=>[k,String(v).trim()]))};
 let t;if(editId){t=trabajos.find(x=>x.id===editId);Object.assign(t,datos);if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado})}
 else{t={id:uid(),ts:Date.now(),...datos};trabajos.push(t)}
 try{await guardarTrabajoBD(t)}catch(e){alert("No se pudo guardar: "+(e.message||e));return}
@@ -859,7 +865,7 @@ for(const t of l){const d=document.createElement("div");d.className="lrow";
 const c=cli(t.clienteId),wa=urlWA(c?.tel),p=plazoDe(t);
 d.innerHTML=`<span class="lt"></span><span class="lcli">${esc(nomCli(t))||"Sin cliente"}</span><span class="ldesc">${esc(t.trabajo)||""}</span><span class="lfecha">${fFecha(t.fecha)}</span><span class="lfecha ${p?esc(p.cls):""}">${t.entrega?fFecha(t.entrega):'<span class="lnone">—</span>'}</span><span class="lest"><span class="badge lbadge b-${esc(t.estado)}">${esc(nombreEstado(t.estado))}</span></span><span class="lprecio">${eur(t.precio)}</span><span class="lwa">${wa?`<a class="wa" style="margin:0" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`;
 d.onclick=()=>abrir(t.id);cont.appendChild(d);
-if(t.fotos&&t.fotos.length)fotoSrc(t.fotos[0]).then(src=>{if(src){const lt=d.querySelector(".lt");lt.style.backgroundImage=`url('${src}')`;lt.dataset.fotos=t.fotos.join(",");lt.title="Ver foto"}})}}
+if(t.fotos&&t.fotos.length)fotoSrc(t.fotos[0]).then(src=>{if(src){const lt=d.querySelector(".lt");lt.style.backgroundImage=`url('${src}')`;lt.dataset.fotos=t.fotos.join(",");lt.dataset.notas=JSON.stringify(t.fotoNotas||{});lt.title="Ver foto"}})}}
 function aplicar(){g("lista").style.display=modo==="lista"?"none":"";cont.style.display=modo==="lista"?"block":"none";if(modo==="lista")lista()}
 const orig=pintar;
 pintar=async function(){await orig.apply(this,arguments);aplicar()};
@@ -867,19 +873,19 @@ vs.onclick=e=>{const m=e.target.dataset?.m;if(!m)return;modo=m;try{localStorage.
 aplicar()})();
 </script>
 <script>
-(function(){let L=[],I=0;
+(function(){let L=[],I=0,N={};
 const v=document.createElement("div");v.id="visor";
-v.innerHTML='<button class="vx" aria-label="Cerrar">✕</button><button class="vn vp" aria-label="Anterior">‹</button><img alt="Foto del trabajo"><button class="vn vs" aria-label="Siguiente">›</button><div class="vc"></div>';
+v.innerHTML='<button class="vx" aria-label="Cerrar">✕</button><button class="vn vp" aria-label="Anterior">‹</button><img alt="Foto del trabajo"><button class="vn vs" aria-label="Siguiente">›</button><div class="vd"></div><div class="vc"></div>';
 document.body.appendChild(v);
-const img=v.querySelector("img"),cnt=v.querySelector(".vc"),pb=v.querySelector(".vp"),sb2=v.querySelector(".vs");
-async function mostrar(){const src=await fotoSrc(L[I]);if(src)img.src=src;cnt.textContent=L.length>1?(I+1)+" / "+L.length:"";pb.style.display=sb2.style.display=L.length>1?"block":"none"}
-window.abrirVisor=function(lista,i){L=lista.filter(Boolean);if(!L.length)return;I=Math.min(Math.max(i||0,0),L.length-1);v.classList.add("on");mostrar()};
+const img=v.querySelector("img"),vd=v.querySelector(".vd"),cnt=v.querySelector(".vc"),pb=v.querySelector(".vp"),sb2=v.querySelector(".vs");
+async function mostrar(){const src=await fotoSrc(L[I]);if(src)img.src=src;vd.textContent=N[L[I]]||"";vd.style.display=N[L[I]]?"block":"none";cnt.textContent=L.length>1?(I+1)+" / "+L.length:"";pb.style.display=sb2.style.display=L.length>1?"block":"none"}
+window.abrirVisor=function(lista,i,notas){N=notas||{};L=lista.filter(Boolean);if(!L.length)return;I=Math.min(Math.max(i||0,0),L.length-1);v.classList.add("on");mostrar()};
 function cerrar(){v.classList.remove("on");img.removeAttribute("src")}
 function mover(d){if(L.length<2)return;I=(I+d+L.length)%L.length;mostrar()}
 v.querySelector(".vx").onclick=cerrar;pb.onclick=e=>{e.stopPropagation();mover(-1)};sb2.onclick=e=>{e.stopPropagation();mover(1)};
 v.onclick=e=>{if(e.target===v)cerrar()};
 document.addEventListener("keydown",e=>{if(!v.classList.contains("on"))return;if(e.key==="Escape")cerrar();else if(e.key==="ArrowLeft")mover(-1);else if(e.key==="ArrowRight")mover(1)});
-document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("[data-fotos]");if(!el)return;e.stopPropagation();e.preventDefault();abrirVisor(el.dataset.fotos.split(","),0)},true);
+document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("[data-fotos]");if(!el)return;e.stopPropagation();e.preventDefault();let nn={};try{nn=JSON.parse(el.dataset.notas||"{}")}catch(_){}abrirVisor(el.dataset.fotos.split(","),0,nn)},true);
 })();
 </script>
 </body>
