@@ -22,6 +22,7 @@ h1{font-size:26px;letter-spacing:-.4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--mut)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ptags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.ptag.taller{background:#16200a;color:#e4f58a;border-color:#16200a}.ptag{display:inline-block;font-size:11px;font-weight:600;background:#eef3da;color:#3d4c1e;border:1px solid #d9e3b4;border-radius:999px;padding:1px 8px;white-space:nowrap}.lrow .ldesc .ptags{white-space:normal}
 select.orden{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;background:var(--card);color:var(--ink)}
 .btn{border:none;border-radius:10px;padding:9px 16px;font-size:14px;cursor:pointer;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 .btn.prim{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
@@ -239,6 +240,8 @@ footer{color:#2b3a0c}
 </div>
 <div class="filtros">
 <div class="fgrupo"><div class="ftit">Estado</div><div class="chips" id="chips"></div></div>
+<div class="fgrupo"><div class="ftit">Proceso</div><div class="chips" id="chipsp"></div></div>
+<div class="fgrupo"><div class="ftit">Taller</div><div class="chips" id="chipst"></div></div>
 <div class="fgrupo"><div class="ftit">Filtrar por</div>
 <div class="fcampos">
 <label class="fc"><span>Cliente</span><select id="fcliente"></select></label>
@@ -295,6 +298,8 @@ footer{color:#2b3a0c}
 <div class="fila"><label>Observaciones</label><textarea id="f-obs" placeholder="Detalles, medidas, ideas, lo que pida el cliente..."></textarea></div>
 <div class="duo"><div class="fila"><label>Fecha de entrada</label><input type="date" id="f-fecha"></div><div class="fila"><label>Fecha de entrega</label><input type="date" id="f-entrega"></div></div>
 <div class="duo"><div class="fila"><label>Precio (€)</label><input type="number" min="0" step="0.01" id="f-precio" placeholder="0"></div><div class="fila"><label>Estado</label><select id="f-estado"></select></div></div>
+<div class="fila"><label>Proceso <span class="hint">(puedes marcar varios)</span></label><div class="chips" id="f-procs"></div></div>
+<div class="fila"><label class="checkl"><input type="checkbox" id="f-taller"> Pasa por el taller <span class="hint">(marcar solo si el trabajo necesita pasar por el taller)</span></label></div>
 <div class="fila"><label class="checkl"><input type="checkbox" id="f-factura"> Necesita factura <span class="hint">(los datos fiscales están en la ficha del cliente)</span></label></div>
 <div class="fila"><label>Carpeta del trabajo en el PC</label>
 <div class="rutaw"><input id="f-carpeta" placeholder="Ej.: C:\Trabajos\Cliente\Cartel"><button class="btn" id="f-copiar" type="button">Copiar</button></div>
@@ -361,7 +366,11 @@ const BUCKET="fotos";
 const ESTADOS=[["pendiente","Pendiente"],["encurso","En curso"],["terminado","Terminado"],["entregado","Entregado"],["facturado","Facturado"],["cobrado","Cobrado"]];
 let sb=null,trabajos=[],clientes=[],vista="trabajos",editId=null,editCli=null,fotosTmp=[],fotosNuevas={};
 const fotoCache={};
-const F={q:"",estados:new Set(),cliente:"",anio:"",mes:"",desde:"",hasta:"",orden:"desc",fact:""};
+const PROCESOS=[["bordado","Bordado"],["sublimacion","Sublimación"],["dtf-textil","DTF textil"],["vinilo-corte","Vinilo textil de corte"],["vinilo-impresion","Vinilo textil de impresión"],["pvc3","Soporte PVC 3mm"],["pvc5","Soporte PVC 5mm"],["dtf-directa","DTF impresión directa"],["externo","Proveedor externo"]];
+const nomProc=k=>(PROCESOS.find(p=>p[0]===k)||[k,k])[1];
+const tagsProc=t=>(t.taller?`<span class="ptag taller">🔧 Taller</span>`:"")+((t.procesos&&t.procesos.length)?t.procesos.map(k=>`<span class="ptag">${esc(nomProc(k))}</span>`).join(""):"");
+let procsTmp=new Set();
+const F={taller:"",procs:new Set(),q:"",estados:new Set(),cliente:"",anio:"",mes:"",desde:"",hasta:"",orden:"desc",fact:""};
 const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -388,8 +397,8 @@ function limpiarRuta(p){return String(p||"").trim().replace(/^["']+|["']+$/g,"")
 /* ====== capa de datos (Supabase) ====== */
 const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",...((c.carpeta||c._col)?{carpeta:c.carpeta||""}:{})});
 const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",carpeta:c.carpeta||"",_col:c.carpeta!==undefined});
-const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
-const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
+const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",...(((t.procesos&&t.procesos.length)||t._pcol)?{procesos:t.procesos||[]}:{}),...((t.taller||t._tcol)?{taller:!!t.taller}:{}),fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
+const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",procesos:Array.isArray(r.procesos)?r.procesos:[],_pcol:r.procesos!==undefined,taller:!!r.taller,_tcol:r.taller!==undefined,fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
 async function cargarTodo(){
 const[{data:cs,error:e1},{data:ts,error:e2}]=await Promise.all([sb.from("clientes").select("*"),sb.from("trabajos").select("*")]);
 if(e1||e2)throw e1||e2;
@@ -428,15 +437,17 @@ let l=trabajos.filter(t=>{
 if(F.estados.size&&!F.estados.has(t.estado))return false;
 if(F.fact==="si"&&!esFact(t))return false;if(F.fact==="no"&&esFact(t))return false;
 if(F.cliente&&t.clienteId!==F.cliente)return false;
+if(F.procs.size&&!(t.procesos||[]).some(k=>F.procs.has(k)))return false;
+if(F.taller==="si"&&!t.taller)return false;if(F.taller==="no"&&t.taller)return false;
 if(F.anio&&(t.fecha||"").slice(0,4)!==F.anio)return false;
 if(F.mes&&(t.fecha||"").slice(5,7)!==F.mes)return false;
 if(F.desde&&(!t.fecha||t.fecha<F.desde))return false;
 if(F.hasta&&(!t.fecha||t.fecha>F.hasta))return false;
-if(q){const c=cli(t.clienteId)||{};const txt=norm([c.nombre,c.persona,c.tel,c.email,t.trabajo,t.obs,t.carpeta].join(" "));
+if(q){const c=cli(t.clienteId)||{};const txt=norm([c.nombre,c.persona,c.tel,c.email,t.trabajo,t.obs,t.carpeta,(t.procesos||[]).map(nomProc).join(" ")].join(" "));
 if(!q.split(/\s+/).every(w=>txt.includes(w)))return false}
 return true});
 l.sort((a,b)=>F.orden==="precio"?(b.precio||0)-(a.precio||0):F.orden==="entrega"?(a.entrega||"9999").localeCompare(b.entrega||"9999")||b.ts-a.ts:F.orden==="asc"?(a.fecha||"").localeCompare(b.fecha||"")||a.ts-b.ts:(b.fecha||"").localeCompare(a.fecha||"")||b.ts-a.ts);return l}
-function hayFiltros(){return F.q||F.anio||F.mes||F.estados.size||F.fact||F.cliente||F.desde||F.hasta}
+function hayFiltros(){return F.taller||F.procs.size||F.q||F.anio||F.mes||F.estados.size||F.fact||F.cliente||F.desde||F.hasta}
 function pintarFiltroCli(){const s=$("fcliente");const v=F.cliente;
 s.innerHTML='<option value="">Todos</option>'+[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("");
 s.value=cli(v)?v:"";F.cliente=s.value}
@@ -444,7 +455,10 @@ function pintarFecha(){const anios=[...new Set(trabajos.map(t=>(t.fecha||"").sli
 if(F.anio&&!anios.includes(F.anio))anios.push(F.anio);
 $("fanio").innerHTML='<option value="">Todos</option>'+anios.map(a=>`<option>${a}</option>`).join("");$("fanio").value=F.anio;
 $("fmes").innerHTML='<option value="">Todos</option>'+MESES.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}">${m}</option>`).join("");$("fmes").value=F.mes}
-function pintarChips(){const c=$("chips");c.innerHTML="";
+function pintarChipsP(){const c=$("chipsp");if(!c)return;c.innerHTML="";const mk=(v,n)=>{const b=document.createElement("button");const on=v==="todos"?F.procs.size===0:F.procs.has(v);b.className="chip"+(on?" on":"");b.textContent=n;b.onclick=()=>{if(v==="todos")F.procs.clear();else if(F.procs.has(v))F.procs.delete(v);else F.procs.add(v);pintarChipsP();pintar()};c.appendChild(b)};mk("todos","Todos");PROCESOS.forEach(([k,n])=>mk(k,n))}
+function pintarProcsForm(){const c=$("f-procs");c.innerHTML="";PROCESOS.forEach(([k,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(procsTmp.has(k)?" on":"");b.textContent=n;b.onclick=()=>{if(procsTmp.has(k))procsTmp.delete(k);else procsTmp.add(k);b.classList.toggle("on",procsTmp.has(k))};c.appendChild(b)})}
+function pintarChipsT(){const c=$("chipst");if(!c)return;c.innerHTML="";[["","Todos"],["si","Pasa por el taller"],["no","No pasa por el taller"]].forEach(([v,n])=>{const b=document.createElement("button");b.className="chip"+(F.taller===v?" on":"");b.textContent=n;b.onclick=()=>{F.taller=v;pintarChipsT();pintar()};c.appendChild(b)})}
+function pintarChips(){pintarChipsP();pintarChipsT();const c=$("chips");c.innerHTML="";
 const mk=(v,n)=>{const b=document.createElement("button");const on=v==="todos"?F.estados.size===0:F.estados.has(v);b.className="chip"+(on?" on":"");b.textContent=n;
 b.onclick=()=>{if(v==="todos")F.estados.clear();else if(F.estados.has(v))F.estados.delete(v);else F.estados.add(v);pintarChips();pintar()};c.appendChild(b)};
 mk("todos","Todos");ESTADOS.forEach(([k,n])=>mk(k,n));
@@ -486,7 +500,7 @@ const nfotos=t.fotos?t.fotos.length:0;
 const p=plazoDe(t);
 card.innerHTML=`<div class="thumb"${src?` data-fotos="${esc((t.fotos||[]).join(","))}" data-notas="${esc(JSON.stringify(t.fotoNotas||{}))}" title="Ver foto" style="background-image:url('${src}')"`:``}>${src?"":"sin foto"}</div>
 <div class="cuerpo"><div class="cli">${esc(nomCli(t))||"Sin cliente"}</div>
-<div class="trab">${esc(t.trabajo)||""}</div>
+<div class="trab">${esc(t.trabajo)||""}</div>${tagsProc(t)?`<div class="ptags">${tagsProc(t)}</div>`:""}
 <div class="meta"><span class="fecha">${fFecha(t.fecha)}${nfotos?" · "+nfotos+" foto"+(nfotos>1?"s":""):""}</span><span class="precio">${eur(t.precio)}</span></div>
 ${p?`<div class="plazo ${p.cls}">${p.txt}</div>`:""}<span class="badge b-${t.estado}">${nombreEstado(t.estado)}</span>${t.factura?`<span class="pillfac">🧾 Factura</span>`:""}<br>${enlaceCarpeta(t)}${urlWA(cli(t.clienteId)?.tel)?`<a class="wa" href="${urlWA(cli(t.clienteId).tel)}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(nomCli(t))}" onclick="event.stopPropagation()">WhatsApp</a>`:""}</div>`;
 card.onclick=()=>abrir(t.id);grid.appendChild(card)}}
@@ -575,7 +589,7 @@ $("n-nombre").value="";$("n-tel").value="";$("n-email").value="";
 $("f-trabajo").value=t?.trabajo||"";$("f-obs").value=t?.obs||"";
 $("f-fecha").value=t?.fecha||new Date().toISOString().slice(0,10);$("f-entrega").value=t?.entrega||"";
 $("f-precio").value=t?.precio??"";$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;
-$("f-carpeta").value=t?.carpeta||(!t?(cli($("f-clisel").value)?.carpeta||""):"");window.__carpAuto=t?"":$("f-carpeta").value;
+$("f-carpeta").value=t?.carpeta||(!t?(cli($("f-clisel").value)?.carpeta||""):"");window.__carpAuto=t?"":$("f-carpeta").value;procsTmp=new Set(t?.procesos||[]);pintarProcsForm();$("f-taller").checked=!!t?.taller;
 fotosTmp=t?[...(t.fotos||[])]:[];notasTmp=t?{...(t.fotoNotas||{})}:{};fotosNuevas={};pintarFotosTmp();
 $("m-borrar").style.display=t?"inline-block":"none";
 $("velo").classList.add("abierto")}
@@ -588,10 +602,10 @@ try{await guardarClienteBD(c)}catch(e){alert("No se pudo guardar el cliente: "+(
 clientes.push(c)}
 clienteId=c.id}
 const datos={clienteId,trabajo:$("f-trabajo").value.trim(),obs:$("f-obs").value.trim(),fecha:$("f-fecha").value,entrega:$("f-entrega").value||"",
-precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,carpeta:limpiarRuta($("f-carpeta").value),fotos:fotosTmp,fotoNotas:Object.fromEntries(Object.entries(notasTmp).filter(([k,v])=>fotosTmp.includes(k)&&String(v).trim()).map(([k,v])=>[k,String(v).trim()]))};
+precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,carpeta:limpiarRuta($("f-carpeta").value),procesos:PROCESOS.map(p=>p[0]).filter(k=>procsTmp.has(k)),taller:$("f-taller").checked,fotos:fotosTmp,fotoNotas:Object.fromEntries(Object.entries(notasTmp).filter(([k,v])=>fotosTmp.includes(k)&&String(v).trim()).map(([k,v])=>[k,String(v).trim()]))};
 let t;if(editId){t=trabajos.find(x=>x.id===editId);Object.assign(t,datos);if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado})}
 else{t={id:uid(),ts:Date.now(),...datos};trabajos.push(t)}
-try{await guardarTrabajoBD(t)}catch(e){alert("No se pudo guardar: "+(e.message||e));return}
+try{await guardarTrabajoBD(t)}catch(e){const m=String(e.message||e);alert(/procesos|taller/i.test(m)?"Falta crear una columna nueva en Supabase (ejecuta el SQL que te pasamos). Detalle: "+m:"No se pudo guardar: "+m);return}
 cerrar();pintar()}
 async function borrarModal(){if(!editId)return;if(!confirm("¿Eliminar este trabajo y sus fotos?"))return;
 const t=trabajos.find(x=>x.id===editId);
@@ -655,7 +669,7 @@ $("fanio").addEventListener("change",e=>{F.anio=e.target.value;pintar()});
 $("fmes").addEventListener("change",e=>{F.mes=e.target.value;pintar()});
 $("fdesde").addEventListener("change",e=>{F.desde=e.target.value;pintar()});
 $("fhasta").addEventListener("change",e=>{F.hasta=e.target.value;pintar()});
-$("limpiar").onclick=()=>{F.fact="";F.q="";F.estados.clear();F.cliente="";F.anio="";F.mes="";F.desde="";F.hasta="";sincronizarFiltros();pintar()};
+$("limpiar").onclick=()=>{F.taller="";F.procs.clear();F.fact="";F.q="";F.estados.clear();F.cliente="";F.anio="";F.mes="";F.desde="";F.hasta="";sincronizarFiltros();pintar()};
 $("tab-trabajos").onclick=()=>cambiarVista("trabajos");$("tab-clientes").onclick=()=>cambiarVista("clientes");$("tab-cobros").onclick=()=>cambiarVista("cobros");$("kbusca").addEventListener("input",pintarCobros);$("kfiltro").onchange=pintarCobros;
 $("cbusca").addEventListener("input",pintarClientes);$("cnuevo").onclick=()=>abrirCli(null);
 $("c-cancelar").onclick=cerrarCli;$("c-guardar").onclick=guardarCli;$("c-borrar").onclick=borrarCli;$("c-ver").onclick=verTrabajosCli;
@@ -893,7 +907,7 @@ if(!l.length)return;
 const h=document.createElement("div");h.className="lrow hdr";h.innerHTML="<span></span><span>Cliente</span><span class=ldesc>Trabajo</span><span class=lfecha>Entrada</span><span class=lfecha>Entrega</span><span class=lest>Estado</span><span style='text-align:right'>Precio</span><span class=lwa></span>";cont.appendChild(h);
 for(const t of l){const d=document.createElement("div");d.className="lrow";
 const c=cli(t.clienteId),wa=urlWA(c?.tel),p=plazoDe(t);
-d.innerHTML=`<span class="lt"></span><span class="lcli">${esc(nomCli(t))||"Sin cliente"}</span><span class="ldesc">${esc(t.trabajo)||""}</span><span class="lfecha">${fFecha(t.fecha)}</span><span class="lfecha ${p?esc(p.cls):""}">${t.entrega?fFecha(t.entrega):'<span class="lnone">—</span>'}</span><span class="lest"><span class="badge lbadge b-${esc(t.estado)}">${esc(nombreEstado(t.estado))}</span></span><span class="lprecio">${eur(t.precio)}</span><span class="lwa">${wa?`<a class="wa" style="margin:0" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`;
+d.innerHTML=`<span class="lt"></span><span class="lcli">${esc(nomCli(t))||"Sin cliente"}</span><span class="ldesc">${esc(t.trabajo)||""}${tagsProc(t)?`<div class="ptags">${tagsProc(t)}</div>`:""}</span><span class="lfecha">${fFecha(t.fecha)}</span><span class="lfecha ${p?esc(p.cls):""}">${t.entrega?fFecha(t.entrega):'<span class="lnone">—</span>'}</span><span class="lest"><span class="badge lbadge b-${esc(t.estado)}">${esc(nombreEstado(t.estado))}</span></span><span class="lprecio">${eur(t.precio)}</span><span class="lwa">${wa?`<a class="wa" style="margin:0" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`;
 d.onclick=()=>abrir(t.id);cont.appendChild(d);
 if(t.fotos&&t.fotos.length)fotoSrc(t.fotos[0]).then(src=>{if(src){const lt=d.querySelector(".lt");lt.style.backgroundImage=`url('${src}')`;lt.dataset.fotos=t.fotos.join(",");lt.dataset.notas=JSON.stringify(t.fotoNotas||{});lt.title="Ver foto"}})}}
 function aplicar(){g("lista").style.display=modo==="lista"?"none":"";cont.style.display=modo==="lista"?"block":"none";if(modo==="lista")lista()}
