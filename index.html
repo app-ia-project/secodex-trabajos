@@ -578,10 +578,10 @@ function urlWA(t){let d=String(t||"").trim();const plus=d.startsWith("+");d=d.re
 if(!plus&&d.startsWith("00"))d=d.slice(2);else if(!plus&&/^[6-9]\d{8}$/.test(d))d="34"+d;
 return d.length>=10&&d.length<=15?"https://wa.me/"+d:""}
 let CF="";
-function pendCli(c){const ts=trabajosDe(c.id);return{n:ts.length,p:ts.filter(t=>!esCob(t)).length}}
+function pendCli(c){const ts=trabajosDe(c.id);return{n:ts.length,p:ts.filter(t=>!esCob(t)&&t.estado!=="pendiente"&&t.estado!=="encurso").length,u:ts.filter(t=>!esCob(t)).length}}
 function pintarClientes(){const q=norm($("cbusca").value).trim();
-{const nP=clientes.filter(c=>pendCli(c).p>0).length,nO=clientes.filter(c=>{const x=pendCli(c);return x.n>0&&x.p===0}).length;const bar=$("cfiltro");if(bar){bar.innerHTML="";[["","Todos"],["pend","Pendiente de cobro ("+nP+")"],["ok","Todo cobrado ("+nO+")"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(CF===v?" on":"");b.textContent=n;b.onclick=()=>{CF=v;pintarClientes()};bar.appendChild(b)})}}
-const l=clientes.filter(c=>{if(CF){const x=pendCli(c);if(CF==="pend"&&x.p===0)return false;if(CF==="ok"&&!(x.n>0&&x.p===0))return false}return true}).filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+{const nP=clientes.filter(c=>pendCli(c).p>0).length,nO=clientes.filter(c=>{const x=pendCli(c);return x.n>0&&x.u===0}).length;const bar=$("cfiltro");if(bar){bar.innerHTML="";[["","Todos"],["pend","Pendiente de cobro ("+nP+")"],["ok","Todo cobrado ("+nO+")"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(CF===v?" on":"");b.textContent=n;b.onclick=()=>{CF=v;pintarClientes()};bar.appendChild(b)})}}
+const l=clientes.filter(c=>{if(CF){const x=pendCli(c);if(CF==="pend"&&x.p===0)return false;if(CF==="ok"&&!(x.n>0&&x.u===0))return false}return true}).filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
 const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=l.length?"none":"block";
 v.innerHTML=clientes.length?(CF==="pend"?"Ningún cliente tiene cobros pendientes.":CF==="ok"?"Ningún cliente tiene todo cobrado.":"Ningún cliente coincide."):"Todavía no hay clientes.<br>Pulsa <b>+ Nuevo cliente</b> o créalos al apuntar un trabajo.";
 const mC=window.modoC||"mini";g.className=mC==="lista"?"lcontcli":"grid";
