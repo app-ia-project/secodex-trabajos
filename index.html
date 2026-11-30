@@ -1132,7 +1132,7 @@ const sec=document.createElement("section");sec.id="vista-comision";sec.style.di
 sec.innerHTML='<main><div id="cm-cont"></div></main>';
 g("vista-procesos").parentNode.insertBefore(sec,g("vista-procesos").nextSibling);
 const tabs=document.querySelector(".tabs"),tb=document.createElement("button");tb.className="tab";tb.id="tab-comision";tb.textContent="Comisión";tb.style.display="none";tabs.appendChild(tb);
-let selId="";
+let selId="",fAnio="",fMes="";const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const comis=()=>clientes.filter(c=>c.comisionista);
 const num=v=>{if(v==null)return null;const x=parseFloat(String(v).replace(/\./g,"").replace(",","."));return isFinite(x)?x:null};
 const num2=v=>{if(v==null)return null;const x=parseFloat(String(v).replace(",","."));return isFinite(x)?x:null};
@@ -1141,14 +1141,16 @@ function etiqueta(){const l=comis();tb.style.display=l.length?"":"none";tb.textC
 function render(){etiqueta();const cont=g("cm-cont");const l=comis();
 if(!l.length){cont.innerHTML='<div class="vacio" style="display:block">Ningún cliente marcado como comisionista. Abre su ficha y marca "Es comisionista".</div>';return}
 if(!l.some(c=>c.id===selId))selId=l[0].id;const c=l.find(x=>x.id===selId);
-const ts=trabajos.filter(t=>t.clienteId===c.id).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+const todos=trabajos.filter(t=>t.clienteId===c.id).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+const anios=[...new Set(todos.map(t=>(t.fecha||"").slice(0,4)).filter(Boolean))].sort().reverse();if(fAnio&&!anios.includes(fAnio))fAnio="";
+const ts=todos.filter(t=>(!fAnio||(t.fecha||"").slice(0,4)===fAnio)&&(!fMes||(t.fecha||"").slice(5,7)===fMes));
 cont.innerHTML="";
 const top=document.createElement("div");top.className="cm-top";
-top.innerHTML=(l.length>1?'<label>Comisionista <select id="cm-sel">'+l.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?" selected":"")+'>'+esc(x.nombre)+'</option>').join("")+'</select></label>':'<label style="font-size:18px">'+esc(c.nombre)+'</label>')+'<label>Comisión sobre el beneficio <input id="cm-pct" type="number" min="0" max="100" step="0.5" style="width:80px;text-align:right" value="'+(c.comision_pct==null?50:c.comision_pct)+'"> %</label><span id="cm-pctok" class="cm-ok" style="min-width:70px"></span>';
+top.innerHTML=(l.length>1?'<label>Comisionista <select id="cm-sel">'+l.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?" selected":"")+'>'+esc(x.nombre)+'</option>').join("")+'</select></label>':'<label style="font-size:18px">'+esc(c.nombre)+'</label>')+'<label>Año <select id="cm-anio"><option value="">Todos</option>'+anios.map(a=>'<option'+(a===fAnio?' selected':'')+'>'+a+'</option>').join('')+'</select></label><label>Mes <select id="cm-mes"><option value="">Todos</option>'+MESES.map((m,i)=>{const v=String(i+1).padStart(2,'0');return '<option value="'+v+'"'+(v===fMes?' selected':'')+'>'+m+'</option>'}).join('')+'</select></label><label>Comisión sobre el beneficio <input id="cm-pct" type="number" min="0" max="100" step="0.5" style="width:80px;text-align:right" value="'+(c.comision_pct==null?50:c.comision_pct)+'"> %</label><span id="cm-pctok" class="cm-ok" style="min-width:70px"></span>';
 cont.appendChild(top);
 const aviso=document.createElement("div");aviso.className="cm-aviso";aviso.id="cm-aviso";cont.appendChild(aviso);
 const res=document.createElement("div");res.className="cm-res";res.id="cm-res";cont.appendChild(res);
-if(!ts.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="Este cliente aún no tiene trabajos.";cont.appendChild(v)}
+if(!ts.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent=todos.length?"No hay trabajos en ese periodo.":"Este cliente aún no tiene trabajos.";cont.appendChild(v)}
 else{const h=document.createElement("div");h.className="cm-row hdr";h.innerHTML="<span>Trabajo</span><span class='num'>Venta</span><span class='num'>Coste</span><span class='num'>Beneficio</span><span class='num'>Comisión</span>";cont.appendChild(h)}
 ts.forEach(t=>{const d=document.createElement("div");d.className="cm-row";d.dataset.id=t.id;
 d.innerHTML='<div><b>'+esc(t.trabajo)+'</b><small>'+fFecha(t.fecha)+' · '+nombreEstado(t.estado)+'</small></div><div class="num">'+(t.precio==null?"sin precio":eur(t.precio))+'</div><div><input class="cm-c" inputmode="decimal" placeholder="coste" value="'+(t.coste==null?"":String(t.coste).replace(".",","))+'"><span class="cm-ok"></span></div><div class="num cm-b"></div><div class="num cm-m"></div>';
@@ -1158,6 +1160,7 @@ const old=t.coste;t.coste=v;const ok=d.querySelector(".cm-ok");ok.style.color="#
 try{await guardarTrabajoBD(t);ok.textContent="Guardado \u2713";setTimeout(()=>{ok.textContent=""},1500)}catch(e){t.coste=old;inp.value=old==null?"":String(old).replace(".",",");ok.textContent="";alert("No se pudo guardar el coste: "+((e&&e.message)||e)+". Si dice que falta la columna, hay que ejecutar primero el SQL de Supabase.")}
 calc()};
 cont.appendChild(d)});
+g("cm-anio").onchange=()=>{fAnio=g("cm-anio").value;render()};g("cm-mes").onchange=()=>{fMes=g("cm-mes").value;render()};
 const sel=g("cm-sel");if(sel)sel.onchange=()=>{selId=sel.value;render()};
 g("cm-pct").onchange=async()=>{let p=num2(g("cm-pct").value);if(p===null||p<0||p>100){alert("El porcentaje debe estar entre 0 y 100.");g("cm-pct").value=c.comision_pct==null?50:c.comision_pct;return}
 const old=c.comision_pct;c.comision_pct=p;c.comisionista=true;const ok=g("cm-pctok");ok.style.color="#2d6a14";ok.textContent="Guardando...";
