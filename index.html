@@ -366,6 +366,7 @@ v.addEventListener("mousedown",function(e){if(e.target===v)fin(false)});
 </div>
 <div class="fila"><label>Notas</label><textarea id="c-notas" placeholder="Preferencias, forma de pago, horarios..."></textarea></div>
 <div class="fila"><label>Carpeta del cliente en el PC</label><div class="rutaw"><input id="c-carpeta" placeholder="(pon nombre carpeta servidor)"><button class="btn" id="c-copiar" type="button">Copiar</button></div><div class="nota">Se rellena sola en los trabajos nuevos de este cliente.</div></div>
+<div class="fila"><label class="checkl"><input type="checkbox" id="c-comi"> Es comisionista <span class="hint">(sus trabajos salen en su pestaña de comisión, aparte)</span></label></div>
 <div class="facsec">
 <div class="factit">Datos de facturación <span>por si te pide factura en algún trabajo</span></div>
 <div class="fila"><label>Nombre o razón social</label><input id="c-facnombre" placeholder="Si es distinto del nombre de arriba"></div>
@@ -439,10 +440,10 @@ if(d<=3)return{cls:"p-prox",txt:"Quedan "+d+" días ("+fFecha(t.entrega)+")"};
 return{cls:"",txt:"Entrega: "+fFecha(t.entrega)}}
 function limpiarRuta(p){return String(p||"").trim().replace(/^["']+|["']+$/g,"").trim()}
 /* ====== capa de datos (Supabase) ====== */
-const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:MAY(c.nombre),persona:MAY(c.persona),tel:c.tel||"",email:c.email||"",notas:MAY(c.notas),fac_nombre:MAY(c.fac_nombre),fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",...((c.carpeta||c._col)?{carpeta:c.carpeta||""}:{})});
-const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:MAY(c.nombre),persona:MAY(c.persona),tel:c.tel||"",email:c.email||"",notas:MAY(c.notas),fac_nombre:MAY(c.fac_nombre),fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",carpeta:c.carpeta||"",_col:c.carpeta!==undefined});
-const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:MAY(t.trabajo),obs:MAY(t.obs),fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",...(((t.procesos&&t.procesos.length)||t._pcol)?{procesos:t.procesos||[]}:{}),...((t.taller||t._tcol)?{taller:!!t.taller}:{}),...((t.adelanto||t._acol)?{adelanto:!!t.adelanto}:{}),...((t.corte||t._ccol)?{corte:t.corte||""}:{}),...((t.trasera||t._tscol)?{trasera:t.trasera||""}:{}),fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
-const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:MAY(r.trabajo),obs:MAY(r.obs),fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",procesos:Array.isArray(r.procesos)?r.procesos.map(k=>PROC_LEG[k]||k):[],_pcol:r.procesos!==undefined,taller:!!r.taller,_tcol:r.taller!==undefined,adelanto:!!r.adelanto,_acol:r.adelanto!==undefined,corte:r.corte||"",_ccol:r.corte!==undefined,trasera:r.trasera||"",_tscol:r.trasera!==undefined,fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
+const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:MAY(c.nombre),persona:MAY(c.persona),tel:c.tel||"",email:c.email||"",notas:MAY(c.notas),fac_nombre:MAY(c.fac_nombre),fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",...((c.carpeta||c._col)?{carpeta:c.carpeta||""}:{}),...((c.comisionista||c._cmcol)?{comisionista:!!c.comisionista,comision_pct:c.comision_pct==null?50:Number(c.comision_pct)}:{})});
+const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:MAY(c.nombre),persona:MAY(c.persona),tel:c.tel||"",email:c.email||"",notas:MAY(c.notas),fac_nombre:MAY(c.fac_nombre),fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",carpeta:c.carpeta||"",_col:c.carpeta!==undefined,comisionista:!!c.comisionista,comision_pct:c.comision_pct==null?50:Number(c.comision_pct),_cmcol:c.comisionista!==undefined});
+const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:MAY(t.trabajo),obs:MAY(t.obs),fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",...(((t.procesos&&t.procesos.length)||t._pcol)?{procesos:t.procesos||[]}:{}),...((t.taller||t._tcol)?{taller:!!t.taller}:{}),...((t.adelanto||t._acol)?{adelanto:!!t.adelanto}:{}),...((t.corte||t._ccol)?{corte:t.corte||""}:{}),...((t.trasera||t._tscol)?{trasera:t.trasera||""}:{}),...((t.coste!=null||t._cstcol)?{coste:t.coste==null?null:Number(t.coste)}:{}),fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
+const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:MAY(r.trabajo),obs:MAY(r.obs),fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",procesos:Array.isArray(r.procesos)?r.procesos.map(k=>PROC_LEG[k]||k):[],_pcol:r.procesos!==undefined,taller:!!r.taller,_tcol:r.taller!==undefined,adelanto:!!r.adelanto,_acol:r.adelanto!==undefined,corte:r.corte||"",_ccol:r.corte!==undefined,trasera:r.trasera||"",_tscol:r.trasera!==undefined,coste:r.coste==null?null:Number(r.coste),_cstcol:r.coste!==undefined,fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
 async function cargarTodo(){
 const[{data:cs,error:e1},{data:ts,error:e2}]=await Promise.all([sb.from("clientes").select("*"),sb.from("trabajos").select("*")]);
 if(e1||e2)throw e1||e2;
@@ -607,7 +608,7 @@ function abrirCli(id){editCli=id;const c=id?cli(id):null;
 $("cmtitulo").textContent=c?"Ficha de cliente":"Nuevo cliente";
 $("c-nombre").value=c?.nombre||"";$("c-persona").value=c?.persona||"";
 $("c-tel").value=c?.tel||"";$("c-email").value=c?.email||"";$("c-notas").value=c?.notas||"";
-$("c-facnombre").value=c?.fac_nombre||"";$("c-facnif").value=c?.fac_nif||"";$("c-facdir").value=c?.fac_dir||"";$("c-faccp").value=c?.fac_cp||"";$("c-facciudad").value=c?.fac_ciudad||"";$("c-carpeta").value=c?.carpeta||"";
+$("c-facnombre").value=c?.fac_nombre||"";$("c-facnif").value=c?.fac_nif||"";$("c-facdir").value=c?.fac_dir||"";$("c-faccp").value=c?.fac_cp||"";$("c-facciudad").value=c?.fac_ciudad||"";$("c-carpeta").value=c?.carpeta||"";$("c-comi").checked=!!c?.comisionista;
 const ts=c?trabajosDe(id):[];$("c-trabajos-w").style.display=ts.length?"block":"none";
 $("c-trlabel").textContent="Trabajos ("+ts.length+")";
 $("c-trabajos").innerHTML=ts.sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")).map(t=>`<div>${fFecha(t.fecha)} · ${esc(t.trabajo)||"(sin descripción)"} · ${nombreEstado(t.estado)}${t.entrega?" · entrega "+fFecha(t.entrega):""}${t.factura?" · 🧾":""}</div>`).join("");
@@ -617,7 +618,7 @@ function cerrarCli(){$("cvelo").classList.remove("abierto");editCli=null;if(reca
 async function guardarCli(){const nombre=$("c-nombre").value.trim();if(!nombre){alert("Pon el nombre del cliente.");return}
 const otro=clientes.find(c=>norm(c.nombre)===norm(nombre)&&c.id!==editCli);
 if(otro&&!confirm("Ya existe un cliente con ese nombre. ¿Guardar igualmente?"))return;
-const d={nombre,persona:$("c-persona").value.trim(),tel:$("c-tel").value.trim(),email:$("c-email").value.trim(),notas:$("c-notas").value.trim(),fac_nombre:$("c-facnombre").value.trim(),fac_nif:$("c-facnif").value.trim(),fac_dir:$("c-facdir").value.trim(),fac_cp:$("c-faccp").value.trim(),fac_ciudad:$("c-facciudad").value.trim(),carpeta:limpiarRuta($("c-carpeta").value)};
+const d={nombre,persona:$("c-persona").value.trim(),tel:$("c-tel").value.trim(),email:$("c-email").value.trim(),notas:$("c-notas").value.trim(),fac_nombre:$("c-facnombre").value.trim(),fac_nif:$("c-facnif").value.trim(),fac_dir:$("c-facdir").value.trim(),fac_cp:$("c-faccp").value.trim(),fac_ciudad:$("c-facciudad").value.trim(),carpeta:limpiarRuta($("c-carpeta").value),comisionista:$("c-comi").checked};
 let c;if(editCli){c=cli(editCli);Object.assign(c,d)}else{c={id:uid(),ts:Date.now(),...d};clientes.push(c)}
 try{await guardarClienteBD(c)}catch(e){alert("No se pudo guardar: "+(e.message||e));return}
 cerrarCli();pintar()}
@@ -938,6 +939,25 @@ a.wa{display:inline-block;margin-left:6px;margin-top:6px;padding:2px 10px;border
 a.wa:hover{background:#d3efdc}
 .prlst{display:block}.prlst .prcard{display:block;padding:8px 14px;margin-bottom:8px;border-radius:12px}.prlst .prcard .cuerpo{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.prlst .prcard .cli{flex:1 1 180px;margin:0}.prlst .prcard .trab{flex:1 1 220px;margin:0}.prlst .prcard .prbtns{margin:0}
 #pr-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+#vista-comision .cm-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 14px}
+#vista-comision .cm-box{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(60,80,20,.12);padding:12px 16px}
+#vista-comision .cm-box span{display:block;font-size:12px;color:#5a6642;font-weight:600}
+#vista-comision .cm-box b{display:block;font-size:20px;color:#16200a;margin-top:2px}
+#vista-comision .cm-box.gr{background:#16200a}#vista-comision .cm-box.gr span{color:#c9d98a}#vista-comision .cm-box.gr b{color:#e4f58a}
+#vista-comision .cm-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+#vista-comision .cm-top label{font-weight:600;font-size:14px;color:#16200a}
+#vista-comision .cm-top input,#vista-comision .cm-top select{padding:8px 10px;border:1px solid #cfd8b5;border-radius:10px;font-size:14px;background:#fff;font-family:inherit}
+#vista-comision .cm-row{display:grid;grid-template-columns:minmax(160px,1fr) 100px 110px 120px 110px;gap:10px;align-items:center;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(60,80,20,.12);padding:8px 14px;margin-bottom:8px;font-size:14px}
+#vista-comision .cm-row.hdr{background:none;box-shadow:none;font-size:11px;font-weight:700;color:#4a5736;text-transform:uppercase;letter-spacing:.04em;padding-top:0;padding-bottom:0}
+#vista-comision .cm-row .num{text-align:right;font-variant-numeric:tabular-nums}
+#vista-comision .cm-row small{display:block;color:#5a6642;font-size:12px}
+#vista-comision .cm-row input.cm-c{width:100%;text-align:right;padding:7px 8px;border:1px solid #cfd8b5;border-radius:8px;font-size:14px;font-family:inherit}
+#vista-comision .cm-row input.cm-c.falta{border-color:#e0a070;background:#fff8f0}
+#vista-comision .cm-ok{color:#2d6a14;font-size:11px;font-weight:700;display:block;text-align:right;height:12px}
+#vista-comision .neg{color:#a33}
+#vista-comision .cm-aviso{font-size:13px;color:#8a5a14;margin:0 0 10px}
+@media(max-width:700px){#vista-comision .cm-row{grid-template-columns:1fr 1fr 1fr}#vista-comision .cm-row>:first-child{grid-column:1/-1}}
 .vsel{display:inline-flex;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(60,80,20,.15);overflow:hidden;flex:none}
 .vsel button{border:none;background:none;padding:8px 12px;font-weight:600;font-size:13px;color:#5a6642;cursor:pointer;font-family:inherit}
 .vsel button.on{background:#16200a;color:#e4f58a}
@@ -1102,6 +1122,66 @@ refrescar()}
 combo(document.getElementById("f-clisel"),"Escribe para buscar cliente...",false);
 combo(document.getElementById("p-cli"),"Escribe para buscar cliente...",false);
 combo(document.getElementById("fcliente"),"Todos",true);
+})();
+</script>
+
+<script>
+(function(){
+const g=id=>document.getElementById(id);
+const sec=document.createElement("section");sec.id="vista-comision";sec.style.display="none";
+sec.innerHTML='<main><div id="cm-cont"></div></main>';
+g("vista-procesos").parentNode.insertBefore(sec,g("vista-procesos").nextSibling);
+const tabs=document.querySelector(".tabs"),tb=document.createElement("button");tb.className="tab";tb.id="tab-comision";tb.textContent="Comisión";tb.style.display="none";tabs.appendChild(tb);
+let selId="";
+const comis=()=>clientes.filter(c=>c.comisionista);
+const num=v=>{if(v==null)return null;const x=parseFloat(String(v).replace(/\./g,"").replace(",","."));return isFinite(x)?x:null};
+const num2=v=>{if(v==null)return null;const x=parseFloat(String(v).replace(",","."));return isFinite(x)?x:null};
+const R=n=>Math.round(n*100)/100;
+function etiqueta(){const l=comis();tb.style.display=l.length?"":"none";tb.textContent=l.length===1?l[0].nombre:"Comisión"}
+function render(){etiqueta();const cont=g("cm-cont");const l=comis();
+if(!l.length){cont.innerHTML='<div class="vacio" style="display:block">Ningún cliente marcado como comisionista. Abre su ficha y marca "Es comisionista".</div>';return}
+if(!l.some(c=>c.id===selId))selId=l[0].id;const c=l.find(x=>x.id===selId);
+const ts=trabajos.filter(t=>t.clienteId===c.id).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+cont.innerHTML="";
+const top=document.createElement("div");top.className="cm-top";
+top.innerHTML=(l.length>1?'<label>Comisionista <select id="cm-sel">'+l.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?" selected":"")+'>'+esc(x.nombre)+'</option>').join("")+'</select></label>':'<label style="font-size:18px">'+esc(c.nombre)+'</label>')+'<label>Comisión sobre el beneficio <input id="cm-pct" type="number" min="0" max="100" step="0.5" style="width:80px;text-align:right" value="'+(c.comision_pct==null?50:c.comision_pct)+'"> %</label><span id="cm-pctok" class="cm-ok" style="min-width:70px"></span>';
+cont.appendChild(top);
+const aviso=document.createElement("div");aviso.className="cm-aviso";aviso.id="cm-aviso";cont.appendChild(aviso);
+const res=document.createElement("div");res.className="cm-res";res.id="cm-res";cont.appendChild(res);
+if(!ts.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="Este cliente aún no tiene trabajos.";cont.appendChild(v)}
+else{const h=document.createElement("div");h.className="cm-row hdr";h.innerHTML="<span>Trabajo</span><span class='num'>Venta</span><span class='num'>Coste</span><span class='num'>Beneficio</span><span class='num'>Comisión</span>";cont.appendChild(h)}
+ts.forEach(t=>{const d=document.createElement("div");d.className="cm-row";d.dataset.id=t.id;
+d.innerHTML='<div><b>'+esc(t.trabajo)+'</b><small>'+fFecha(t.fecha)+' · '+nombreEstado(t.estado)+'</small></div><div class="num">'+(t.precio==null?"sin precio":eur(t.precio))+'</div><div><input class="cm-c" inputmode="decimal" placeholder="coste" value="'+(t.coste==null?"":String(t.coste).replace(".",","))+'"><span class="cm-ok"></span></div><div class="num cm-b"></div><div class="num cm-m"></div>';
+const inp=d.querySelector("input");
+inp.onchange=async()=>{const v=inp.value.trim()===""?null:num2(inp.value);if(inp.value.trim()!==""&&v===null){alert("Escribe el coste como número, ej. 12,50");inp.value=t.coste==null?"":String(t.coste).replace(".",",");return}
+const old=t.coste;t.coste=v;const ok=d.querySelector(".cm-ok");ok.style.color="#2d6a14";ok.textContent="Guardando...";
+try{await guardarTrabajoBD(t);ok.textContent="Guardado \u2713";setTimeout(()=>{ok.textContent=""},1500)}catch(e){t.coste=old;inp.value=old==null?"":String(old).replace(".",",");ok.textContent="";alert("No se pudo guardar el coste: "+((e&&e.message)||e)+". Si dice que falta la columna, hay que ejecutar primero el SQL de Supabase.")}
+calc()};
+cont.appendChild(d)});
+const sel=g("cm-sel");if(sel)sel.onchange=()=>{selId=sel.value;render()};
+g("cm-pct").onchange=async()=>{let p=num2(g("cm-pct").value);if(p===null||p<0||p>100){alert("El porcentaje debe estar entre 0 y 100.");g("cm-pct").value=c.comision_pct==null?50:c.comision_pct;return}
+const old=c.comision_pct;c.comision_pct=p;c.comisionista=true;const ok=g("cm-pctok");ok.style.color="#2d6a14";ok.textContent="Guardando...";
+try{await guardarClienteBD(c);ok.textContent="Guardado \u2713";setTimeout(()=>{ok.textContent=""},1500)}catch(e){c.comision_pct=old;g("cm-pct").value=old==null?50:old;ok.textContent="";alert("No se pudo guardar el porcentaje: "+((e&&e.message)||e))}
+calc()};
+calc()}
+function calc(){const c=comis().find(x=>x.id===selId);if(!c)return;const p=c.comision_pct==null?50:Number(c.comision_pct);
+let venta=0,coste=0,ben=0,falta=0;
+cont_rows().forEach(d=>{const t=trabajos.find(x=>x.id===d.dataset.id);const b=d.querySelector(".cm-b"),m=d.querySelector(".cm-m"),inp=d.querySelector("input");
+const ok=t.precio!=null&&t.coste!=null;inp.classList.toggle("falta",t.coste==null);
+if(t.coste==null)falta++;
+if(ok){const bb=R(Number(t.precio)-Number(t.coste)),mm=R(bb*p/100);venta+=Number(t.precio);coste+=Number(t.coste);ben+=bb;b.textContent=eur(bb);b.classList.toggle("neg",bb<0);m.textContent=eur(mm)}else{b.textContent="\u2014";m.textContent="\u2014";b.classList.remove("neg")}});
+const com=R(ben*p/100);
+g("cm-res").innerHTML='<div class="cm-box"><span>Venta</span><b>'+eur(R(venta))+'</b></div><div class="cm-box"><span>Coste</span><b>'+eur(R(coste))+'</b></div><div class="cm-box"><span>Beneficio</span><b'+(ben<0?' class="neg"':'')+'>'+eur(R(ben))+'</b></div><div class="cm-box gr"><span>Se lleva '+esc(c.nombre)+' ('+p+"%)</span><b>"+eur(com)+'</b></div><div class="cm-box"><span>Te queda a ti</span><b>'+eur(R(ben-com))+'</b></div>';
+g("cm-aviso").textContent=falta?falta+(falta>1?" trabajos sin coste":" trabajo sin coste")+": no cuentan en los totales hasta que pongas el coste.":""}
+const cont_rows=()=>[...document.querySelectorAll("#cm-cont .cm-row[data-id]")];
+tb.onclick=()=>cambiarVista("comision");
+const orig=cambiarVista;
+cambiarVista=function(v){sec.style.display="none";tb.classList.remove("on");
+if(v==="comision"){vista=v;["trabajos","clientes","cobros","presupuestos","procesos"].forEach(x=>{const e=g("vista-"+x);if(e)e.style.display="none";const t=g("tab-"+x);if(t)t.classList.remove("on")});sec.style.display="block";tb.classList.add("on");try{pintarAvisos()}catch(e){}render();return}
+orig(v)};
+const origP=pintar;
+pintar=async function(){const r=await origP.apply(this,arguments);try{etiqueta();if(vista==="comision")render()}catch(e){}return r};
+setTimeout(etiqueta,1500);
 })();
 </script>
 <script>(function(){function t(){var d=new Date();document.getElementById("reloj-h").textContent=d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"});var f=d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Madrid"});document.getElementById("reloj-f").textContent=f}t();setInterval(t,10000)})();</script><script>(function(){var I=["c-notas","p-notas","f-trabajo", "f-obs", "p-desc", "n-nombre", "pn-nombre", "c-nombre", "c-persona", "c-facnombre"];I.forEach(function(i){var e=document.getElementById(i);if(!e)return;e.addEventListener("input",function(){var a=e.selectionStart,b=e.selectionEnd,v=MAY(e.value);if(v!==e.value){e.value=v;try{e.setSelectionRange(a,b)}catch(_){}}})})})();</script>
