@@ -928,6 +928,8 @@ body::before{content:"";position:fixed;top:50%;left:50%;width:200vmax;height:200
 @media(max-width:520px){.tab{padding:10px 9px!important;font-size:14px!important}.tabs{gap:0!important}}
 a.wa{display:inline-block;margin-left:6px;margin-top:6px;padding:2px 10px;border-radius:999px;background:#e7f6ec;color:#1b7a3d;font-size:12px;font-weight:700;text-decoration:none;border:1px solid #bfe3cb;vertical-align:1px}
 a.wa:hover{background:#d3efdc}
+.prlst{display:block}.prlst .prcard{display:block;padding:8px 14px;margin-bottom:8px;border-radius:12px}.prlst .prcard .cuerpo{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.prlst .prcard .cli{flex:1 1 180px;margin:0}.prlst .prcard .trab{flex:1 1 220px;margin:0}.prlst .prcard .prbtns{margin:0}
+#pr-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .vsel{display:inline-flex;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(60,80,20,.15);overflow:hidden;flex:none}
 .vsel button{border:none;background:none;padding:8px 12px;font-weight:600;font-size:13px;color:#5a6642;cursor:pointer;font-family:inherit}
 .vsel button.on{background:#16200a;color:#e4f58a}
@@ -1004,10 +1006,14 @@ const sec=document.createElement("section");sec.id="vista-procesos";sec.style.di
 sec.innerHTML='<div class="barra"><input class="busca" id="pr-in" placeholder="Escribe un proceso nuevo, ej.: Rotulación"><button class="btn prim" id="pr-add" type="button">+ Añadir proceso</button></div><main><div class="nota" id="pr-aviso" style="display:none;margin:0 0 10px;color:#a33"></div><div class="chips" id="pr-chips" style="margin:0 0 14px"></div><div class="grid" id="prlista"></div></main>';
 $$("vista-clientes").parentNode.insertBefore(sec,$$("vista-clientes").nextSibling);
 const tabs=document.querySelector(".tabs"),tb=document.createElement("button");tb.className="tab";tb.id="tab-procesos";tb.textContent="Procesos";tabs.insertBefore(tb,$$("tab-presupuestos")||$$("tab-cobros"));
-let PT="";function chipsPr(){const c=$$("pr-chips");c.innerHTML="";[["","Todos"],["si","Taller"],["no","Recogida"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(PT===v?" on":"");b.textContent=n;b.onclick=()=>{PT=v;chipsPr();pintarPr()};c.appendChild(b)})}
-function pintarPr(){chipsPr();const l=$$("prlista");l.innerHTML="";
+let PT="";let modoPr=(()=>{try{return localStorage.getItem("vista-proc")||"mini"}catch(e){return"mini"}})();
+function chipsPr(){const c=$$("pr-chips");c.innerHTML="";[["","Todos"],["si","Taller"],["no","Recogida"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(PT===v?" on":"");b.textContent=n;b.onclick=()=>{PT=v;chipsPr();pintarPr()};c.appendChild(b)});
+const vs=document.createElement("div");vs.className="vsel";vs.style.marginLeft="auto";vs.innerHTML='<button type="button" data-m="lista">☰ Lista</button><button type="button" data-m="mini">▦ Miniaturas</button>';vs.querySelectorAll("button").forEach(b=>{b.classList.toggle("on",b.dataset.m===modoPr);b.onclick=()=>{modoPr=b.dataset.m;try{localStorage.setItem("vista-proc",modoPr)}catch(x){}pintarPr()}});c.appendChild(vs)}
+function pintarPr(){chipsPr();const l=$$("prlista");l.innerHTML="";l.className=modoPr==="lista"?"prlst":"grid";
 const av=$$("pr-aviso");if(!av.dataset.msg){av.style.display=procTabla?"none":"block";av.style.color="#a33";av.textContent="No se puede leer la tabla de procesos en Supabase"+(procErr?" ("+procErr+")":"")+". Mientras tanto se usa la lista por defecto y no se puede cambiar."}
+let ocultos=0;
 PROCESOS.forEach(([k])=>{const todos=trabajos.filter(t=>(t.procesos||[]).includes(k));const pend=t=>t.estado==="pendiente"||t.estado==="encurso";const ts=todos.filter(t=>pend(t)&&(PT==="si"?t.taller:PT==="no"?!t.taller:true));const act=ts.length,tal=ts.filter(t=>t.taller).length;
+if(PT!==""&&act===0){ocultos++;return}
 const c=document.createElement("div");c.className="card prcard";
 c.innerHTML='<div class="cuerpo"><div class="cli"></div><div class="trab"></div><div class="prbtns"><button class="carpeta" data-a="ver" type="button">Ver trabajos</button><button class="carpeta" data-a="quitar" type="button">Quitar</button></div></div>';
 c.querySelector(".cli").textContent=k;
@@ -1015,7 +1021,8 @@ c.querySelector(".trab").textContent=act+" por hacer"+(PT==="si"?" en taller":PT
 c.querySelector('[data-a="ver"]').onclick=()=>{F.q="";F.cliente="";F.anio="";F.mes="";F.desde="";F.hasta="";F.procs=new Set([k]);F.estados=new Set(["pendiente","encurso"]);F.taller=PT;F.fact="";try{sincronizarFiltros()}catch(e){}cambiarVista("trabajos")};
 c.querySelector('[data-a="quitar"]').onclick=()=>quitar(k,todos.length);
 l.appendChild(c)});
-if(!PROCESOS.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="No hay procesos. Escribe uno arriba y pulsa Añadir.";l.appendChild(v)}}
+if(!PROCESOS.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="No hay procesos. Escribe uno arriba y pulsa Añadir.";l.appendChild(v)}
+if(PROCESOS.length&&ocultos===PROCESOS.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="No hay procesos por hacer "+(PT==="si"?"en taller":"de recogida")+".";l.appendChild(v)}}
 async function quitar(k,n){if(!procTabla){alert("Falta crear la tabla de procesos en Supabase.");return}
 if(!await confirmarBorrado("¿Quitar el proceso \u00ab"+k+"\u00bb?","Se quita de la lista de procesos."+(n?" Los "+n+" trabajos que ya lo tienen lo conservan.":""),"Quitar"))return;
 try{const{error}=await sb.from("procesos").delete().eq("nombre",k);if(error)throw error;
