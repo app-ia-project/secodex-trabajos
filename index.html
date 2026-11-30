@@ -427,7 +427,7 @@ const hoyISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMont
 const diasPara=f=>{if(!f)return null;return Math.round((new Date(f+"T12:00:00")-new Date(hoyISO()+"T12:00:00"))/864e5)};
 const esCob=t=>t.estado==="cobrado"||!!t.adelanto;
 const esFact=t=>t.estado==="facturado"||t.estado==="cobrado"||!!t.facturado;
-const entregaViva=t=>t.estado!=="entregado"&&t.estado!=="facturado"&&t.estado!=="cobrado";
+const entregaViva=t=>t.estado==="pendiente"||t.estado==="encurso";
 function plazoDe(t){if(!t.entrega)return null;
 if(!entregaViva(t))return{cls:"",txt:"Entrega: "+fFecha(t.entrega)};
 const d=diasPara(t.entrega);
