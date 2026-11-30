@@ -333,6 +333,7 @@ v.addEventListener("mousedown",function(e){if(e.target===v)fin(false)});
 <div class="fila"><label>Observaciones</label><textarea id="f-obs" placeholder="Detalles, medidas, ideas, lo que pida el cliente..."></textarea></div>
 <div class="duo"><div class="fila"><label>Fecha de entrada</label><input type="date" id="f-fecha"></div><div class="fila"><label>Fecha de entrega</label><input type="date" id="f-entrega"></div></div>
 <div class="duo"><div class="fila"><label>Precio (€)</label><input type="number" min="0" step="0.01" id="f-precio" placeholder="0"></div><div class="fila"><label>Estado</label><select id="f-estado"></select></div></div>
+<div class="fila" id="f-coste-row" style="display:none"><label>Coste (€) <span class="hint">(el mismo de la pestaña de comisión)</span></label><input type="text" inputmode="decimal" id="f-coste" placeholder="Ej. 12,50"></div>
 <div class="fila"><label>Proceso <span class="hint">(puedes marcar varios)</span></label><div class="chips" id="f-procs"></div></div>
 <div class="fila" id="f-corte-row" style="display:none"><label>¿Con corte o sin corte? <span class="hint">(impresión de vinilo)</span></label><div class="chips"><button type="button" class="chip" data-v="con" onclick="corteTmp=(corteTmp==='con'?'':'con');actCorte()">Con corte</button><button type="button" class="chip" data-v="sin" onclick="corteTmp=(corteTmp==='sin'?'':'sin');actCorte()">Sin corte</button></div></div>
 <div class="fila" id="f-trasera-row" style="display:none"><label>¿Trasera gris o blanca? <span class="hint">(impresión de vinilo)</span></label><div class="chips"><button type="button" class="chip" data-v="gris" onclick="traseraTmp=(traseraTmp==='gris'?'':'gris');actCorte()">Trasera gris</button><button type="button" class="chip" data-v="blanca" onclick="traseraTmp=(traseraTmp==='blanca'?'':'blanca');actCorte()">Trasera blanca</button></div></div>
@@ -637,6 +638,7 @@ async function pintarFotosTmp(){const w=$("f-fotos");w.innerHTML="";
 for(let i=0;i<fotosTmp.length;i++){const d=document.createElement("div");d.className="foto";const src=await fotoSrc(fotosTmp[i]);if(src){d.style.backgroundImage=`url('${src}')`;d.title="Ver foto";d.onclick=()=>abrirVisor(fotosTmp.slice(),i,notasTmp);const vv=document.createElement("span");vv.className="ver";vv.textContent="🔍 Ver";d.appendChild(vv)}
 const b=document.createElement("button");b.textContent="✕";b.onclick=async(ev)=>{ev.stopPropagation();if(!await confirmarBorrado("¿Eliminar esta foto?","Se borra la foto del trabajo."))return;const id=fotosTmp.splice(i,1)[0];delete notasTmp[id];if(fotosNuevas[id]){delete fotosNuevas[id]}else{await borrarFotoBD(id)}pintarFotosTmp()};d.appendChild(b);const wr=document.createElement("div");wr.className="fwrap";wr.appendChild(d);const ci=document.createElement("input");ci.type="text";ci.className="fcap";ci.maxLength=120;ci.placeholder="Descripción";ci.value=notasTmp[fotosTmp[i]]||"";const idf=fotosTmp[i];ci.oninput=()=>{const v=ci.value.replace(/\s+/g," ").trimStart();if(v.trim())notasTmp[idf]=v;else delete notasTmp[idf]};wr.appendChild(ci);w.appendChild(wr)}
 const add=document.createElement("button");add.className="addfoto";add.textContent="+";add.title="Añadir fotos";add.onclick=()=>$("f-addfoto").click();w.appendChild(add)}
+function actCoste(){const c=cli($("f-clisel").value);$("f-coste-row").style.display=(c&&c.comisionista)?"":"none"}
 function pintarSelCli(sel){const s=$("f-clisel");
 s.innerHTML='<option value="">— Elige un cliente —</option>'+[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("")+'<option value="__nuevo">+ Nuevo cliente…</option>';
 s.value=sel||"";$("nuevocli").classList.toggle("on",s.value==="__nuevo")}
@@ -646,7 +648,7 @@ pintarSelCli(t?.clienteId||(!id&&F.cliente)||"");
 $("n-nombre").value="";$("n-tel").value="";$("n-email").value="";
 $("f-trabajo").value=t?.trabajo||"";$("f-obs").value=t?.obs||"";
 $("f-fecha").value=t?.fecha||new Date().toISOString().slice(0,10);$("f-entrega").value=t?.entrega||"";
-$("f-precio").value=t?.precio??"";$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;$("f-adelanto").checked=!!t?.adelanto;
+$("f-precio").value=t?.precio??"";$("f-coste").value=t?.coste==null?"":String(t.coste).replace(".",",");actCoste();$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;$("f-adelanto").checked=!!t?.adelanto;
 $("f-carpeta").value=t?.carpeta||(!t?(cli($("f-clisel").value)?.carpeta||""):"");window.__carpAuto=t?"":$("f-carpeta").value;procsTmp=new Set(t?.procesos||[]);corteTmp=t?.corte||"";traseraTmp=t?.trasera||"";pintarProcsForm();$("f-taller").checked=!!t?.taller;
 fotosTmp=t?[...(t.fotos||[])]:[];notasTmp=t?{...(t.fotoNotas||{})}:{};fotosNuevas={};pintarFotosTmp();
 $("m-borrar").style.display=t?"inline-block":"none";
@@ -661,11 +663,12 @@ clientes.push(c)}
 clienteId=c.id}
 const datos={clienteId,trabajo:$("f-trabajo").value.trim(),obs:$("f-obs").value.trim(),fecha:$("f-fecha").value,entrega:$("f-entrega").value||"",
 precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,adelanto:$("f-adelanto").checked,carpeta:limpiarRuta($("f-carpeta").value),procesos:[...PROCESOS.map(p=>p[0]).filter(k=>procsTmp.has(k)),...[...procsTmp].filter(k=>!PROCESOS.some(p=>p[0]===k))],taller:$("f-taller").checked,corte:[...procsTmp].some(esVinImp)?corteTmp:"",trasera:[...procsTmp].some(esVinImp)?traseraTmp:"",fotos:fotosTmp,fotoNotas:Object.fromEntries(Object.entries(notasTmp).filter(([k,v])=>fotosTmp.includes(k)&&String(v).trim()).map(([k,v])=>[k,String(v).trim()]))};
+if($("f-coste-row").style.display!=="none"){const cv=$("f-coste").value.trim();if(cv===""){datos.coste=null}else{const n=num2(cv);if(n===null||n<0){alert("Escribe el coste como número, ej. 12,50");$("f-coste").focus();return}datos.coste=n}}
 if(datos.procesos.some(esVinImp)&&!datos.corte){alert("Elige si la impresión de vinilo es con corte o sin corte.");actCorte();$("f-corte-row").scrollIntoView({block:"center"});return}
 if(datos.procesos.some(esVinImp)&&!datos.trasera){alert("Elige si la trasera del vinilo es gris o blanca.");actCorte();$("f-trasera-row").scrollIntoView({block:"center"});return}
 let t;if(editId){t=trabajos.find(x=>x.id===editId);Object.assign(t,datos);if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado})}
 else{t={id:uid(),ts:Date.now(),...datos};trabajos.push(t)}
-try{await guardarTrabajoBD(t)}catch(e){const m=String(e.message||e);alert(/procesos|taller|adelanto|corte|trasera/i.test(m)?"Falta crear una columna nueva en Supabase (ejecuta el SQL que te pasamos). Detalle: "+m:"No se pudo guardar: "+m);return}
+try{await guardarTrabajoBD(t)}catch(e){const m=String(e.message||e);alert(/procesos|taller|adelanto|corte|trasera|coste|comision/i.test(m)?"Falta crear una columna nueva en Supabase (ejecuta el SQL que te pasamos). Detalle: "+m:"No se pudo guardar: "+m);return}
 cerrar();pintar()}
 async function borrarModal(){if(!editId)return;if(!await confirmarBorrado("¿Eliminar este trabajo?","Se borran el trabajo y todas sus fotos."))return;
 const t=trabajos.find(x=>x.id===editId);
@@ -733,7 +736,7 @@ $("limpiar").onclick=()=>{F.taller="";F.procs.clear();F.fact="";F.q="";F.estados
 $("tab-trabajos").onclick=()=>cambiarVista("trabajos");$("tab-clientes").onclick=()=>cambiarVista("clientes");$("tab-cobros").onclick=()=>cambiarVista("cobros");$("kbusca").addEventListener("input",pintarCobros);$("kfiltro").onchange=pintarCobros;
 $("cbusca").addEventListener("input",pintarClientes);$("cnuevo").onclick=()=>abrirCli(null);
 $("c-cancelar").onclick=cerrarCli;$("c-guardar").onclick=guardarCli;$("c-borrar").onclick=borrarCli;$("c-ver").onclick=verTrabajosCli;
-$("f-clisel").addEventListener("change",e=>{$("nuevocli").classList.toggle("on",e.target.value==="__nuevo");if(e.target.value==="__nuevo")$("n-nombre").focus()});
+$("f-clisel").addEventListener("change",e=>{actCoste();$("nuevocli").classList.toggle("on",e.target.value==="__nuevo");if(e.target.value==="__nuevo")$("n-nombre").focus()});
 $("f-copiar").onclick=async()=>{const r=limpiarRuta($("f-carpeta").value);if(!r)return;try{await navigator.clipboard.writeText(r);$("f-copiar").textContent="Copiada"}catch(e){$("f-carpeta").select();document.execCommand("copy");$("f-copiar").textContent="Copiada"}setTimeout(()=>$("f-copiar").textContent="Copiar",1500)};
 $("f-addfoto").addEventListener("change",async e=>{for(const file of e.target.files){try{const blob=await reducir(file);const id=uid();fotosNuevas[id]=blob;fotosTmp.push(id)}catch(err){alert("No se pudo cargar una imagen.")}}
 e.target.value="";pintarFotosTmp()});
