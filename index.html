@@ -302,6 +302,7 @@ footer{color:#2b3a0c}
 <div class="duo"><div class="fila"><label>Precio (€)</label><input type="number" min="0" step="0.01" id="f-precio" placeholder="0"></div><div class="fila"><label>Estado</label><select id="f-estado"></select></div></div>
 <div class="fila"><label>Proceso <span class="hint">(puedes marcar varios)</span></label><div class="chips" id="f-procs"></div></div>
 <div class="fila"><label class="checkl"><input type="checkbox" id="f-taller"> Pasa por el taller <span class="hint">(si no la marcas, es de recogida)</span></label></div>
+<div class="fila"><label class="checkl"><input type="checkbox" id="f-adelanto"> Cobrado por adelantado <span class="hint">(ya está pagado aunque el trabajo siga pendiente)</span></label></div>
 <div class="fila"><label class="checkl"><input type="checkbox" id="f-factura"> Necesita factura <span class="hint">(los datos fiscales están en la ficha del cliente)</span></label></div>
 <div class="fila"><label>Carpeta del trabajo en el PC</label>
 <div class="rutaw"><input id="f-carpeta" placeholder="Ej.: C:\Trabajos\Cliente\Cartel"><button class="btn" id="f-copiar" type="button">Copiar</button></div>
@@ -386,6 +387,7 @@ const cli=id=>clientes.find(c=>c.id===id);
 const nomCli=t=>cli(t.clienteId)?.nombre||"";
 const hoyISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const diasPara=f=>{if(!f)return null;return Math.round((new Date(f+"T12:00:00")-new Date(hoyISO()+"T12:00:00"))/864e5)};
+const esCob=t=>t.estado==="cobrado"||!!t.adelanto;
 const esFact=t=>t.estado==="facturado"||t.estado==="cobrado"||!!t.facturado;
 const entregaViva=t=>t.estado!=="entregado"&&t.estado!=="facturado"&&t.estado!=="cobrado";
 function plazoDe(t){if(!t.entrega)return null;
@@ -400,8 +402,8 @@ function limpiarRuta(p){return String(p||"").trim().replace(/^["']+|["']+$/g,"")
 /* ====== capa de datos (Supabase) ====== */
 const filaDeCli=c=>({id:c.id,ts:c.ts,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",...((c.carpeta||c._col)?{carpeta:c.carpeta||""}:{})});
 const cliDeFila=c=>({id:c.id,ts:Number(c.ts)||0,nombre:c.nombre||"",persona:c.persona||"",tel:c.tel||"",email:c.email||"",notas:c.notas||"",fac_nombre:c.fac_nombre||"",fac_nif:c.fac_nif||"",fac_dir:c.fac_dir||"",fac_cp:c.fac_cp||"",fac_ciudad:c.fac_ciudad||"",carpeta:c.carpeta||"",_col:c.carpeta!==undefined});
-const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",...(((t.procesos&&t.procesos.length)||t._pcol)?{procesos:t.procesos||[]}:{}),...((t.taller||t._tcol)?{taller:!!t.taller}:{}),fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
-const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",procesos:Array.isArray(r.procesos)?r.procesos.map(k=>PROC_LEG[k]||k):[],_pcol:r.procesos!==undefined,taller:!!r.taller,_tcol:r.taller!==undefined,fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
+const filaDeTrab=t=>({id:t.id,ts:t.ts,cliente_id:t.clienteId||null,trabajo:t.trabajo||"",obs:t.obs||"",fecha:t.fecha||null,entrega:t.entrega||null,precio:t.precio??null,estado:t.estado||"pendiente",factura:!!t.factura,...(t.facturado===undefined?{}:{facturado:!!t.facturado}),carpeta:t.carpeta||"",...(((t.procesos&&t.procesos.length)||t._pcol)?{procesos:t.procesos||[]}:{}),...((t.taller||t._tcol)?{taller:!!t.taller}:{}),...((t.adelanto||t._acol)?{adelanto:!!t.adelanto}:{}),fotos:(t.fotos||[]).map(id=>(t.fotoNotas&&t.fotoNotas[id])?id+"|"+t.fotoNotas[id]:id)});
+const trabDeFila=r=>({id:r.id,ts:Number(r.ts)||0,clienteId:r.cliente_id||"",trabajo:r.trabajo||"",obs:r.obs||"",fecha:r.fecha||"",entrega:r.entrega||"",precio:r.precio,estado:(r.facturado&&(r.estado==="entregado"||r.estado==="terminado"))?"facturado":(r.estado||"pendiente"),factura:!!r.factura,facturado:r.facturado===undefined?undefined:!!r.facturado,carpeta:r.carpeta||"",procesos:Array.isArray(r.procesos)?r.procesos.map(k=>PROC_LEG[k]||k):[],_pcol:r.procesos!==undefined,taller:!!r.taller,_tcol:r.taller!==undefined,adelanto:!!r.adelanto,_acol:r.adelanto!==undefined,fotos:(r.fotos||[]).map(x=>String(x).split("|")[0]),fotoNotas:Object.fromEntries((r.fotos||[]).filter(x=>String(x).includes("|")).map(x=>{x=String(x);const k=x.indexOf("|");return[x.slice(0,k),x.slice(k+1)]}))});
 async function cargarTodo(){
 const[{data:cs,error:e1},{data:ts,error:e2}]=await Promise.all([sb.from("clientes").select("*"),sb.from("trabajos").select("*")]);
 if(e1||e2)throw e1||e2;
@@ -489,7 +491,7 @@ w.innerHTML=`<div class="aviso"><h3>⏰ Entregas pendientes: ${partes.join(" · 
 w.querySelectorAll(".item").forEach(el=>el.onclick=()=>abrir(el.dataset.id))}
 /* --- listado de trabajos --- */
 async function pintar(){
-const res=$("resumen");let porCobrar=0;trabajos.forEach(t=>{if(t.estado!=="cobrado")porCobrar+=Number(t.precio)||0});
+const res=$("resumen");let porCobrar=0;trabajos.forEach(t=>{if(!esCob(t))porCobrar+=Number(t.precio)||0});
 const nven=trabajos.filter(t=>t.entrega&&entregaViva(t)&&diasPara(t.entrega)<0).length;
 res.innerHTML=ESTADOS.map(([k,n])=>{const c=trabajos.filter(t=>t.estado===k).length;return c?`<span class="pill">${n}: <b>${c}</b></span>`:""}).join("")+`<span class="pill">Clientes: <b>${clientes.length}</b></span><span class="pill dinero">Pendiente de cobro: <b>${eur(porCobrar)}</b></span>`+(nven?`<span class="pill alerta">Entregas vencidas: <b>${nven}</b></span>`:"");
 pintarAvisos();
@@ -508,22 +510,22 @@ card.innerHTML=`<div class="thumb"${src?` data-fotos="${esc((t.fotos||[]).join("
 <div class="cuerpo"><div class="cli">${esc(nomCli(t))||"Sin cliente"}</div>
 <div class="trab">${esc(t.trabajo)||""}</div>${tagsProc(t)?`<div class="ptags">${tagsProc(t)}</div>`:""}
 <div class="meta"><span class="fecha">${fFecha(t.fecha)}${nfotos?" · "+nfotos+" foto"+(nfotos>1?"s":""):""}</span><span class="precio">${eur(t.precio)}</span></div>
-${p?`<div class="plazo ${p.cls}">${p.txt}</div>`:""}<span class="badge b-${t.estado}">${nombreEstado(t.estado)}</span>${t.factura?`<span class="pillfac">🧾 Factura</span>`:""}<br>${enlaceCarpeta(t)}${urlWA(cli(t.clienteId)?.tel)?`<a class="wa" href="${urlWA(cli(t.clienteId).tel)}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(nomCli(t))}" onclick="event.stopPropagation()">WhatsApp</a>`:""}</div>`;
+${p?`<div class="plazo ${p.cls}">${p.txt}</div>`:""}<span class="badge b-${t.estado}">${nombreEstado(t.estado)}</span>${t.adelanto&&t.estado!=="cobrado"?`<span class="pillfac ok">Cobrado por adelantado</span>`:""}${t.factura?`<span class="pillfac">🧾 Factura</span>`:""}<br>${enlaceCarpeta(t)}${urlWA(cli(t.clienteId)?.tel)?`<a class="wa" href="${urlWA(cli(t.clienteId).tel)}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(nomCli(t))}" onclick="event.stopPropagation()">WhatsApp</a>`:""}</div>`;
 card.onclick=()=>abrir(t.id);grid.appendChild(card)}}
 /* --- clientes --- */
 function trabajosDe(id){return trabajos.filter(t=>t.clienteId===id)}
 function pintarCobros(){const q=norm($("kbusca").value).trim(),f=$("kfiltro").value;
-const l=trabajos.filter(t=>{const cob=t.estado==="cobrado",fac=esFact(t);
+const l=trabajos.filter(t=>{const cob=esCob(t),fac=esFact(t);
 if(f==="sc"&&cob)return false;if(f==="sf"&&fac)return false;if(f==="ok"&&!(cob&&fac))return false;
 return !q||q.split(/\s+/).every(w=>norm(nomCli(t)+" "+(t.trabajo||"")).includes(w))}).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
 const g=$("klista");g.innerHTML="";const v=$("kvacio");v.style.display=l.length?"none":"block";v.textContent="No hay trabajos que mostrar.";
 if(l.length){const h=document.createElement("div");h.className="krow hdr";h.innerHTML="<span>Trabajo</span><span style='text-align:right'>Importe</span><span style='text-align:center'>Facturado</span><span style='text-align:center'>Cobrado</span>";g.appendChild(h)}
-l.forEach(t=>{const cob=t.estado==="cobrado",fac=esFact(t);const d=document.createElement("div");d.className="krow"+(cob&&fac?" hecho":"");
+l.forEach(t=>{const cob=esCob(t),cobE=t.estado==="cobrado",fac=esFact(t);const d=document.createElement("div");d.className="krow"+(cob&&fac?" hecho":"");
 d.innerHTML=`<div class="nm"><b>${esc(nomCli(t))||"Sin cliente"}</b><span>${esc(t.trabajo)||"(sin descripción)"} · ${fFecha(t.fecha)}</span></div><div class="pr">${t.precio==null?"":eur(t.precio)}</div>
-<label class="kx"><input type="checkbox" data-k="f" ${fac?"checked":""} ${cob?"disabled":""}>${fac?"Facturado":"Sin facturar"}</label><label class="kx"><input type="checkbox" data-k="c" ${cob?"checked":""}>${cob?"Cobrado":"Sin cobrar"}</label>`;
+<label class="kx"><input type="checkbox" data-k="f" ${fac?"checked":""} ${cobE?"disabled":""}>${fac?"Facturado":"Sin facturar"}</label><label class="kx"><input type="checkbox" data-k="c" ${cob?"checked":""}>${cobE?"Cobrado":cob?"Cobrado por adelantado":"Sin cobrar"}</label>`;
 d.querySelectorAll("input").forEach(i=>i.onchange=()=>marcarCobro(t,i.dataset.k,i.checked));g.appendChild(d)})}
-async function marcarCobro(t,k,on){const old={estado:t.estado,facturado:t.facturado,ts:t.ts};
-if(k==="f")t.estado=on?"facturado":"entregado";else t.estado=on?"cobrado":(t.factura?"facturado":"entregado");if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado});t.ts=Date.now();
+async function marcarCobro(t,k,on){const old={estado:t.estado,facturado:t.facturado,ts:t.ts,adelanto:t.adelanto};
+if(k==="f")t.estado=on?"facturado":"entregado";else if(on){if(t.estado==="pendiente"||t.estado==="encurso")t.adelanto=true;else t.estado="cobrado"}else{t.adelanto=false;if(t.estado==="cobrado")t.estado=t.factura?"facturado":"entregado"}if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado});t.ts=Date.now();
 try{await guardarTrabajoBD(t)}catch(e){Object.assign(t,old);alert("No se pudo guardar: "+(e.message||e))}
 pintar()}
 function urlWA(t){let d=String(t||"").trim();const plus=d.startsWith("+");d=d.replace(/\D/g,"");if(!d)return"";
@@ -535,7 +537,7 @@ const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=l.length?
 v.innerHTML=clientes.length?"Ningún cliente coincide.":"Todavía no hay clientes.<br>Pulsa <b>+ Nuevo cliente</b> o créalos al apuntar un trabajo.";
 const mC=window.modoC||"mini";g.className=mC==="lista"?"lcontcli":"grid";
 if(mC==="lista"&&l.length){const h=document.createElement("div");h.className="lrow lrcli hdr";h.innerHTML="<span>Cliente</span><span>Contacto</span><span>Facturación y notas</span><span style='text-align:center'>Trabajos</span><span>Cobro</span>";g.appendChild(h)}
-for(const c of l){const ts=trabajosDe(c.id);const pend=ts.filter(t=>t.estado!=="cobrado").reduce((s,t)=>s+(Number(t.precio)||0),0);const pendN=ts.filter(t=>t.estado!=="cobrado").length;
+for(const c of l){const ts=trabajosDe(c.id);const pend=ts.filter(t=>!esCob(t)).reduce((s,t)=>s+(Number(t.precio)||0),0);const pendN=ts.filter(t=>!esCob(t)).length;
 if(mC==="lista"){const r=document.createElement("div");r.className="lrow lrcli";
 r.innerHTML=`<span class="lc1"><span class="lcli">${esc(c.nombre)}</span>${c.persona?`<span class="lsub">${esc(c.persona)}</span>`:""}</span>
 <span class="lc2">${c.tel?`<span><a href="tel:${esc(c.tel)}" onclick="event.stopPropagation()">${esc(c.tel)}</a>${urlWA(c.tel)?` <a class="wa" href="${urlWA(c.tel)}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(c.nombre)}" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`:""}${c.email?`<span><a href="mailto:${esc(c.email)}" onclick="event.stopPropagation()">${esc(c.email)}</a></span>`:""}</span>
@@ -594,7 +596,7 @@ pintarSelCli(t?.clienteId||(!id&&F.cliente)||"");
 $("n-nombre").value="";$("n-tel").value="";$("n-email").value="";
 $("f-trabajo").value=t?.trabajo||"";$("f-obs").value=t?.obs||"";
 $("f-fecha").value=t?.fecha||new Date().toISOString().slice(0,10);$("f-entrega").value=t?.entrega||"";
-$("f-precio").value=t?.precio??"";$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;
+$("f-precio").value=t?.precio??"";$("f-estado").value=t?.estado||"pendiente";$("f-factura").checked=!!t?.factura;$("f-adelanto").checked=!!t?.adelanto;
 $("f-carpeta").value=t?.carpeta||(!t?(cli($("f-clisel").value)?.carpeta||""):"");window.__carpAuto=t?"":$("f-carpeta").value;procsTmp=new Set(t?.procesos||[]);pintarProcsForm();$("f-taller").checked=!!t?.taller;
 fotosTmp=t?[...(t.fotos||[])]:[];notasTmp=t?{...(t.fotoNotas||{})}:{};fotosNuevas={};pintarFotosTmp();
 $("m-borrar").style.display=t?"inline-block":"none";
@@ -608,10 +610,10 @@ try{await guardarClienteBD(c)}catch(e){alert("No se pudo guardar el cliente: "+(
 clientes.push(c)}
 clienteId=c.id}
 const datos={clienteId,trabajo:$("f-trabajo").value.trim(),obs:$("f-obs").value.trim(),fecha:$("f-fecha").value,entrega:$("f-entrega").value||"",
-precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,carpeta:limpiarRuta($("f-carpeta").value),procesos:[...PROCESOS.map(p=>p[0]).filter(k=>procsTmp.has(k)),...[...procsTmp].filter(k=>!PROCESOS.some(p=>p[0]===k))],taller:$("f-taller").checked,fotos:fotosTmp,fotoNotas:Object.fromEntries(Object.entries(notasTmp).filter(([k,v])=>fotosTmp.includes(k)&&String(v).trim()).map(([k,v])=>[k,String(v).trim()]))};
+precio:$("f-precio").value===""?null:Number($("f-precio").value),estado:$("f-estado").value,factura:$("f-factura").checked,adelanto:$("f-adelanto").checked,carpeta:limpiarRuta($("f-carpeta").value),procesos:[...PROCESOS.map(p=>p[0]).filter(k=>procsTmp.has(k)),...[...procsTmp].filter(k=>!PROCESOS.some(p=>p[0]===k))],taller:$("f-taller").checked,fotos:fotosTmp,fotoNotas:Object.fromEntries(Object.entries(notasTmp).filter(([k,v])=>fotosTmp.includes(k)&&String(v).trim()).map(([k,v])=>[k,String(v).trim()]))};
 let t;if(editId){t=trabajos.find(x=>x.id===editId);Object.assign(t,datos);if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado})}
 else{t={id:uid(),ts:Date.now(),...datos};trabajos.push(t)}
-try{await guardarTrabajoBD(t)}catch(e){const m=String(e.message||e);alert(/procesos|taller/i.test(m)?"Falta crear una columna nueva en Supabase (ejecuta el SQL que te pasamos). Detalle: "+m:"No se pudo guardar: "+m);return}
+try{await guardarTrabajoBD(t)}catch(e){const m=String(e.message||e);alert(/procesos|taller|adelanto/i.test(m)?"Falta crear una columna nueva en Supabase (ejecuta el SQL que te pasamos). Detalle: "+m:"No se pudo guardar: "+m);return}
 cerrar();pintar()}
 async function borrarModal(){if(!editId)return;if(!confirm("¿Eliminar este trabajo y sus fotos?"))return;
 const t=trabajos.find(x=>x.id===editId);
@@ -913,7 +915,7 @@ if(!l.length)return;
 const h=document.createElement("div");h.className="lrow hdr";h.innerHTML="<span></span><span>Cliente</span><span class=ldesc>Trabajo</span><span class=lfecha>Entrada</span><span class=lfecha>Entrega</span><span class=lest>Estado</span><span style='text-align:right'>Precio</span><span class=lwa></span>";cont.appendChild(h);
 for(const t of l){const d=document.createElement("div");d.className="lrow";
 const c=cli(t.clienteId),wa=urlWA(c?.tel),p=plazoDe(t);
-d.innerHTML=`<span class="lt"></span><span class="lcli">${esc(nomCli(t))||"Sin cliente"}</span><span class="ldesc">${esc(t.trabajo)||""}${tagsProc(t)?`<div class="ptags">${tagsProc(t)}</div>`:""}</span><span class="lfecha">${fFecha(t.fecha)}</span><span class="lfecha ${p?esc(p.cls):""}">${t.entrega?fFecha(t.entrega):'<span class="lnone">—</span>'}</span><span class="lest"><span class="badge lbadge b-${esc(t.estado)}">${esc(nombreEstado(t.estado))}</span></span><span class="lprecio">${eur(t.precio)}</span><span class="lwa">${wa?`<a class="wa" style="margin:0" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`;
+d.innerHTML=`<span class="lt"></span><span class="lcli">${esc(nomCli(t))||"Sin cliente"}</span><span class="ldesc">${esc(t.trabajo)||""}${tagsProc(t)?`<div class="ptags">${tagsProc(t)}</div>`:""}</span><span class="lfecha">${fFecha(t.fecha)}</span><span class="lfecha ${p?esc(p.cls):""}">${t.entrega?fFecha(t.entrega):'<span class="lnone">—</span>'}</span><span class="lest"><span class="badge lbadge b-${esc(t.estado)}">${esc(nombreEstado(t.estado))}</span>${t.adelanto&&t.estado!=="cobrado"?`<div class="pillfac ok" style="margin:4px 0 0;white-space:nowrap;font-size:10px;padding:2px 7px">Cobrado por adelantado</div>`:""}</span><span class="lprecio">${eur(t.precio)}</span><span class="lwa">${wa?`<a class="wa" style="margin:0" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`;
 d.onclick=()=>abrir(t.id);cont.appendChild(d);
 if(t.fotos&&t.fotos.length)fotoSrc(t.fotos[0]).then(src=>{if(src){const lt=d.querySelector(".lt");lt.style.backgroundImage=`url('${src}')`;lt.dataset.fotos=t.fotos.join(",");lt.dataset.notas=JSON.stringify(t.fotoNotas||{});lt.title="Ver foto"}})}}
 function aplicar(){g("lista").style.display=modo==="lista"?"none":"";cont.style.display=modo==="lista"?"block":"none";if(modo==="lista")lista()}
