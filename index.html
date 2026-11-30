@@ -299,7 +299,7 @@ v.addEventListener("mousedown",function(e){if(e.target===v)fin(false)});
 <input class="busca" id="cbusca" placeholder="Buscar cliente por nombre, teléfono, email, empresa...">
 <button class="btn prim" id="cnuevo">+ Nuevo cliente</button>
 </div>
-<main><div class="grid" id="clista"></div><div class="vacio" id="cvacio" style="display:none"></div></main>
+<main><div class="chips" id="cfiltro" style="margin:0 0 14px"></div><div class="grid" id="clista"></div><div class="vacio" id="cvacio" style="display:none"></div></main>
 </section>
 
 <section id="vista-presupuestos" style="display:none">
@@ -567,10 +567,13 @@ pintar()}
 function urlWA(t){let d=String(t||"").trim();const plus=d.startsWith("+");d=d.replace(/\D/g,"");if(!d)return"";
 if(!plus&&d.startsWith("00"))d=d.slice(2);else if(!plus&&/^[6-9]\d{8}$/.test(d))d="34"+d;
 return d.length>=10&&d.length<=15?"https://wa.me/"+d:""}
+let CF="";
+function pendCli(c){const ts=trabajosDe(c.id);return{n:ts.length,p:ts.filter(t=>!esCob(t)).length}}
 function pintarClientes(){const q=norm($("cbusca").value).trim();
-const l=clientes.filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+{const nP=clientes.filter(c=>pendCli(c).p>0).length,nO=clientes.filter(c=>{const x=pendCli(c);return x.n>0&&x.p===0}).length;const bar=$("cfiltro");if(bar){bar.innerHTML="";[["","Todos"],["pend","Pendiente de cobro ("+nP+")"],["ok","Todo cobrado ("+nO+")"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(CF===v?" on":"");b.textContent=n;b.onclick=()=>{CF=v;pintarClientes()};bar.appendChild(b)})}}
+const l=clientes.filter(c=>{if(CF){const x=pendCli(c);if(CF==="pend"&&x.p===0)return false;if(CF==="ok"&&!(x.n>0&&x.p===0))return false}return true}).filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
 const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=l.length?"none":"block";
-v.innerHTML=clientes.length?"Ningún cliente coincide.":"Todavía no hay clientes.<br>Pulsa <b>+ Nuevo cliente</b> o créalos al apuntar un trabajo.";
+v.innerHTML=clientes.length?(CF==="pend"?"Ningún cliente tiene cobros pendientes.":CF==="ok"?"Ningún cliente tiene todo cobrado.":"Ningún cliente coincide."):"Todavía no hay clientes.<br>Pulsa <b>+ Nuevo cliente</b> o créalos al apuntar un trabajo.";
 const mC=window.modoC||"mini";g.className=mC==="lista"?"lcontcli":"grid";
 if(mC==="lista"&&l.length){const h=document.createElement("div");h.className="lrow lrcli hdr";h.innerHTML="<span>Cliente</span><span>Contacto</span><span>Facturación y notas</span><span style='text-align:center'>Trabajos</span><span>Cobro</span>";g.appendChild(h)}
 for(const c of l){const ts=trabajosDe(c.id);const pend=ts.filter(t=>!esCob(t)).reduce((s,t)=>s+(Number(t.precio)||0),0);const pendN=ts.filter(t=>!esCob(t)).length;
