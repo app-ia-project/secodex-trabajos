@@ -293,6 +293,7 @@ v.addEventListener("mousedown",function(e){if(e.target===v)fin(false)});
 <section id="vista-cobros" style="display:none">
 <div class="barra"><input class="busca" id="kbusca" placeholder="Buscar cliente o trabajo...">
 <select class="orden" id="kfiltro"><option value="">Todos</option><option value="sc">Sin cobrar</option><option value="sf">Sin facturar</option><option value="ok">Cobrados y facturados</option></select></div>
+<div id="kavisos"></div>
 <div class="kinfo">Marca la casilla para pasar el trabajo a <b>Facturado</b> o <b>Cobrado</b> (en efectivo). Se guarda al momento y cambia su estado.</div>
 <main><div id="klista"></div><div class="vacio" id="kvacio" style="display:none"></div></main>
 </section>
@@ -552,7 +553,14 @@ ${p?`<div class="plazo ${p.cls}">${p.txt}</div>`:""}<span class="badge b-${t.est
 card.onclick=()=>abrir(t.id);grid.appendChild(card)}}
 /* --- clientes --- */
 function trabajosDe(id){return trabajos.filter(t=>t.clienteId===id)}
-function pintarCobros(){const q=norm($("kbusca").value).trim(),f=$("kfiltro").value;
+function pintarAvisosCobro(){const w=$("kavisos");if(!w)return;
+const items=trabajos.filter(t=>!esCob(t)&&(t.estado==="terminado"||t.estado==="entregado"||t.estado==="facturado")).map(t=>{const ref=t.entrega||t.fecha||"";return{t,ref,d:ref?diasPara(ref):null}}).sort((a,b)=>(a.d===null)-(b.d===null)||(a.d||0)-(b.d||0));
+if(!items.length){w.className="";w.innerHTML="";return}
+const tot=items.reduce((n,x)=>n+(Number(x.t.precio)||0),0);
+w.className="avisos on";
+w.innerHTML=`<div class="aviso"><h3>\u{1F4B6} Terminados sin cobrar: ${items.length}${tot?" · "+eur(tot):""}</h3><div style="max-height:260px;overflow:auto">`+items.map(({t,ref,d})=>{const txt=d===null?"Sin fecha":d<0?"Desde hace "+(-d===1?"1 día":-d+" días")+" ("+fFecha(ref)+")":d===0?"Hoy ("+fFecha(ref)+")":"Fecha: "+fFecha(ref);const cls=d!==null&&d<0?"p-ven":"";return`<div class="item" data-id="${t.id}"><span>${esc(nomCli(t))||"Sin cliente"} \u2014 ${esc(t.trabajo)||"(sin descripción)"}</span><b class="${cls}">${txt}${t.precio==null?"":" · "+eur(t.precio)}</b></div>`}).join("")+`</div></div>`;
+w.querySelectorAll(".item").forEach(e=>e.onclick=()=>abrir(e.dataset.id))}
+function pintarCobros(){pintarAvisosCobro();const q=norm($("kbusca").value).trim(),f=$("kfiltro").value;
 const l=trabajos.filter(t=>{const cob=esCob(t),fac=esFact(t);
 if(f==="sc"&&cob)return false;if(f==="sf"&&fac)return false;if(f==="ok"&&!(cob&&fac))return false;
 return !q||q.split(/\s+/).every(w=>norm(nomCli(t)+" "+(t.trabajo||"")).includes(w))}).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
