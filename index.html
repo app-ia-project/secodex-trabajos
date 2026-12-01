@@ -951,7 +951,7 @@ a.wa:hover{background:#d3efdc}
 #vista-comision .cm-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
 #vista-comision .cm-top label{font-weight:600;font-size:14px;color:#16200a}
 #vista-comision .cm-top input,#vista-comision .cm-top select{padding:8px 10px;border:1px solid #cfd8b5;border-radius:10px;font-size:14px;background:#fff;font-family:inherit}
-#vista-comision .cm-row{display:grid;grid-template-columns:minmax(160px,1fr) 100px 110px 120px 110px 150px;gap:10px;align-items:center;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(60,80,20,.12);padding:8px 14px;margin-bottom:8px;font-size:14px}
+#vista-comision .cm-row{display:grid;grid-template-columns:minmax(150px,1fr) 90px 100px 100px 100px 150px 150px;gap:10px;align-items:center;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(60,80,20,.12);padding:8px 14px;margin-bottom:8px;font-size:14px}
 #vista-comision .cm-row.hdr{background:none;box-shadow:none;font-size:11px;font-weight:700;color:#4a5736;text-transform:uppercase;letter-spacing:.04em;padding-top:0;padding-bottom:0}
 #vista-comision .cm-row .num{text-align:right;font-variant-numeric:tabular-nums}
 #vista-comision .cm-row small{display:block;color:#5a6642;font-size:12px}
@@ -1142,6 +1142,7 @@ const num=v=>{if(v==null)return null;const x=parseFloat(String(v).replace(/\./g,
 const num2=v=>{if(v==null)return null;const x=parseFloat(String(v).replace(",","."));return isFinite(x)?x:null};
 const R=n=>Math.round(n*100)/100;
 const comiDe=(t,p)=>R(R(Number(t.precio)-Number(t.coste))*p/100);
+const nosDe=(t,p)=>R(Number(t.precio)-comiDe(t,p));
 const pctDe=c=>c.comision_pct==null?50:Number(c.comision_pct);
 function etiqueta(){const l=comis();tb.style.display=l.length?"":"none";tb.textContent=l.length===1?l[0].nombre:"Comisión"}
 function render(){etiqueta();const cont=g("cm-cont");const l=comis();
@@ -1157,14 +1158,14 @@ cont.appendChild(top);
 const aviso=document.createElement("div");aviso.className="cm-aviso";aviso.id="cm-aviso";cont.appendChild(aviso);
 const res=document.createElement("div");res.className="cm-res";res.id="cm-res";cont.appendChild(res);
 if(!ts.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent=todos.length?"No hay trabajos en ese periodo.":"Este cliente aún no tiene trabajos.";cont.appendChild(v)}
-else{const h=document.createElement("div");h.className="cm-row hdr";h.innerHTML="<span>Trabajo</span><span class='num'>Venta</span><span class='num'>Coste</span><span class='num'>Beneficio</span><span class='num'>Comisión</span><span style='text-align:center'>Comisión pagada</span>";cont.appendChild(h)}
+else{const h=document.createElement("div");h.className="cm-row hdr";h.innerHTML="<span>Trabajo</span><span class='num'>Venta</span><span class='num'>Coste</span><span class='num'>Beneficio</span><span class='num'>Comisión de "+esc(c.nombre)+"</span><span class='num'>"+esc(c.nombre)+" nos paga</span><span style='text-align:center'>Cobrado de "+esc(c.nombre)+"</span>";cont.appendChild(h)}
 ts.forEach(t=>{const d=document.createElement("div");d.className="cm-row";d.dataset.id=t.id;
-d.innerHTML='<div><b>'+esc(t.trabajo)+'</b><small>'+fFecha(t.fecha)+' · '+nombreEstado(t.estado)+'</small></div><div class="num">'+(t.precio==null?"sin precio":eur(t.precio))+'</div><div><input class="cm-c" inputmode="decimal" placeholder="coste" value="'+(t.coste==null?"":String(t.coste).replace(".",","))+'"><span class="cm-ok"></span></div><div class="num cm-b"></div><div class="num cm-m"></div><div class="pg"><input type="checkbox" class="cm-p"'+(t.comisionPagada?' checked':'')+' title="Marca cuando ya le has pagado a '+esc(c.nombre)+' esta comisión"><span class="cm-pi"></span></div>';
+d.innerHTML='<div><b>'+esc(t.trabajo)+'</b><small>'+fFecha(t.fecha)+' · '+nombreEstado(t.estado)+'</small></div><div class="num">'+(t.precio==null?"sin precio":eur(t.precio))+'</div><div><input class="cm-c" inputmode="decimal" placeholder="coste" value="'+(t.coste==null?"":String(t.coste).replace(".",","))+'"><span class="cm-ok"></span></div><div class="num cm-b"></div><div class="num cm-m"></div><div class="num cm-n"></div><div class="pg"><input type="checkbox" class="cm-p"'+(t.comisionPagada?' checked':'')+' title="Marca cuando '+esc(c.nombre)+' ya os ha pagado este trabajo (precio menos su comisión)"><span class="cm-pi"></span></div>';
 const inp=d.querySelector("input.cm-c"),pk=d.querySelector("input.cm-p");
 pk.onchange=async()=>{const old={p:!!t.comisionPagada,i:t.comisionPagadaImporte,f:t.comisionPagadaFecha};const ok=d.querySelector(".cm-ok");
 if(pk.checked){if(t.precio==null||t.coste==null){pk.checked=false;alert("Pon primero el coste de este trabajo.");return}
-t.comisionPagada=true;t.comisionPagadaImporte=comiDe(t,pctDe(c));t.comisionPagadaFecha=hoyISO()}
-else{if(!confirm("\u00bfQuitar el pago de \u00ab"+(t.trabajo||"este trabajo")+"\u00bb?"+(old.i!=null?" Se borrará el importe fijado ("+eur(old.i)+") y la fecha.":"")+" Volverá a salir como pendiente de pagar.")){pk.checked=true;return}
+t.comisionPagada=true;t.comisionPagadaImporte=nosDe(t,pctDe(c));t.comisionPagadaFecha=hoyISO()}
+else{if(!confirm("\u00bfQuitar el pago de \u00ab"+(t.trabajo||"este trabajo")+"\u00bb?"+(old.i!=null?" Se borrará el importe fijado ("+eur(old.i)+") y la fecha.":"")+" Volverá a salir como pendiente de cobrar a "+c.nombre+".")){pk.checked=true;return}
 t.comisionPagada=false;t.comisionPagadaImporte=null;t.comisionPagadaFecha=""}
 ok.style.color="#2d6a14";ok.textContent="Guardando...";
 try{await guardarTrabajoBD(t);ok.textContent="Guardado \u2713";setTimeout(()=>{ok.textContent=""},1500)}catch(e){t.comisionPagada=old.p;t.comisionPagadaImporte=old.i;t.comisionPagadaFecha=old.f;pk.checked=old.p;ok.textContent="";alert("No se pudo guardar: "+((e&&e.message)||e)+". Si dice que falta la columna, hay que ejecutar primero el SQL de Supabase.")}
@@ -1176,10 +1177,10 @@ calc()};
 cont.appendChild(d)});
 g("cm-anio").onchange=()=>{fAnio=g("cm-anio").value;render()};g("cm-mes").onchange=()=>{fMes=g("cm-mes").value;render()};
 g("cm-pagar").onclick=async()=>{const rows=cont_rows().map(d=>trabajos.find(x=>x.id===d.dataset.id)).filter(t=>t.precio!=null&&t.coste!=null&&!t.comisionPagada);if(!rows.length)return;
-const p=pctDe(c);const tot=R(rows.reduce((a,t)=>a+comiDe(t,p),0));
-if(!confirm("Vas a marcar como pagados "+rows.length+" trabajos de "+c.nombre+" por un total de "+eur(tot)+". \u00bfConfirmas?"))return;
+const p=pctDe(c);const tot=R(rows.reduce((a,t)=>a+nosDe(t,p),0));
+if(!confirm("Vas a marcar como cobrados de "+c.nombre+" "+rows.length+" trabajos. "+c.nombre+" os paga en total "+eur(tot)+" (precio menos su comisión). \u00bfConfirmas?"))return;
 const b=g("cm-pagar");b.disabled=true;b.textContent="Guardando...";let fallos=0,ult="";
-const hoy=hoyISO();for(const t of rows){t.comisionPagada=true;t.comisionPagadaImporte=comiDe(t,p);t.comisionPagadaFecha=hoy;try{await guardarTrabajoBD(t)}catch(e){t.comisionPagada=false;t.comisionPagadaImporte=null;t.comisionPagadaFecha="";fallos++;ult=(e&&e.message)||String(e)}}
+const hoy=hoyISO();for(const t of rows){t.comisionPagada=true;t.comisionPagadaImporte=nosDe(t,p);t.comisionPagadaFecha=hoy;try{await guardarTrabajoBD(t)}catch(e){t.comisionPagada=false;t.comisionPagadaImporte=null;t.comisionPagadaFecha="";fallos++;ult=(e&&e.message)||String(e)}}
 if(fallos)alert("No se pudieron guardar "+fallos+" trabajos: "+ult+". Si dice que falta la columna, hay que ejecutar primero el SQL de Supabase.");
 render()};
 const sel=g("cm-sel");if(sel)sel.onchange=()=>{selId=sel.value;render()};
@@ -1189,18 +1190,22 @@ try{await guardarClienteBD(c);ok.textContent="Guardado \u2713";setTimeout(()=>{o
 calc()};
 calc()}
 function calc(){const c=comis().find(x=>x.id===selId);if(!c)return;const p=c.comision_pct==null?50:Number(c.comision_pct);
-let venta=0,coste=0,ben=0,falta=0,pag=0,pend=0,sinImp=0;
-cont_rows().forEach(d=>{const t=trabajos.find(x=>x.id===d.dataset.id);const b=d.querySelector(".cm-b"),m=d.querySelector(".cm-m"),inp=d.querySelector("input.cm-c"),pk=d.querySelector("input.cm-p");
+let venta=0,coste=0,ben=0,nos=0,falta=0,pag=0,pend=0,sinImp=0;
+cont_rows().forEach(d=>{const t=trabajos.find(x=>x.id===d.dataset.id);const b=d.querySelector(".cm-b"),m=d.querySelector(".cm-m"),nn=d.querySelector(".cm-n"),inp=d.querySelector("input.cm-c"),pk=d.querySelector("input.cm-p");
 const ok=t.precio!=null&&t.coste!=null;inp.classList.toggle("falta",t.coste==null);pk.disabled=!ok&&!t.comisionPagada;d.classList.toggle("pagado",!!t.comisionPagada);
 if(t.coste==null)falta++;
-if(ok){const bb=R(Number(t.precio)-Number(t.coste)),mm=R(bb*p/100);venta+=Number(t.precio);coste+=Number(t.coste);ben+=bb;b.textContent=eur(bb);b.classList.toggle("neg",bb<0);m.textContent=eur(mm);if(!t.comisionPagada)pend+=mm}else{b.textContent="\u2014";m.textContent="\u2014";b.classList.remove("neg")}
+if(ok){const bb=R(Number(t.precio)-Number(t.coste)),mm=R(bb*p/100);venta+=Number(t.precio);coste+=Number(t.coste);ben+=bb;b.textContent=eur(bb);b.classList.toggle("neg",bb<0);m.textContent=eur(mm);const nv=R(Number(t.precio)-mm);nos+=nv;nn.innerHTML="<b>"+eur(nv)+"</b><small>coste "+eur(Number(t.coste))+" + beneficio "+eur(R(bb-mm))+"</small>";if(!t.comisionPagada)pend+=nv}else{b.textContent="\u2014";m.textContent="\u2014";nn.textContent="\u2014";b.classList.remove("neg")}
 const pi=d.querySelector(".cm-pi");pi.innerHTML="";
-pi.style.color=t.comisionPagada?"":"#8a8f7a";if(!t.comisionPagada)pi.textContent="Comisión sin pagar";if(t.comisionPagada){if(t.comisionPagadaImporte!=null){pag+=Number(t.comisionPagadaImporte);pi.textContent="Comisión pagada "+eur(t.comisionPagadaImporte)+(t.comisionPagadaFecha?" \u00b7 "+fFecha(t.comisionPagadaFecha):"");if(ok){const ahora=comiDe(t,p);if(Math.abs(ahora-Number(t.comisionPagadaImporte))>=0.005){const i2=document.createElement("i");i2.textContent="ahora saldr\u00eda "+eur(ahora);pi.appendChild(i2)}}}
-else{sinImp++;pi.textContent="Comisión pagada, sin importe fijado";if(ok){const bt=document.createElement("button");bt.type="button";bt.className="cm-fijar";bt.textContent="Fijar "+eur(comiDe(t,p));bt.onclick=async()=>{if(!confirm("\u00bfFijar "+eur(comiDe(t,p))+" como importe pagado de \u00ab"+(t.trabajo||"")+"\u00bb? Es el que sale hoy con el coste y el porcentaje actuales."))return;const old={i:t.comisionPagadaImporte,f:t.comisionPagadaFecha};t.comisionPagadaImporte=comiDe(t,p);t.comisionPagadaFecha=hoyISO();try{await guardarTrabajoBD(t)}catch(e){t.comisionPagadaImporte=old.i;t.comisionPagadaFecha=old.f;alert("No se pudo guardar: "+((e&&e.message)||e))}calc()};pi.appendChild(bt)}}}});
+pi.style.color=t.comisionPagada?"":"#8a8f7a";if(!t.comisionPagada)pi.textContent="Pendiente de cobrar a "+c.nombre;
+if(t.comisionPagada){const nuevo=ok?nosDe(t,p):null,imp=t.comisionPagadaImporte,fch=t.comisionPagadaFecha?" \u00b7 "+fFecha(t.comisionPagadaFecha):"";
+if(imp!=null&&nuevo!=null&&Math.abs(Number(imp)-nuevo)<0.005){pag+=nuevo;pi.textContent=c.nombre+" os pag\u00f3 "+eur(nuevo)+fch}
+else{sinImp++;pi.textContent=imp==null?"Marcado como cobrado, sin importe fijado":"Importe antiguo "+eur(imp)+fch;
+if(nuevo!=null){const i2=document.createElement("i");i2.textContent=imp==null?"":"ahora "+c.nombre+" os paga "+eur(nuevo);if(imp!=null)pi.appendChild(i2);
+const bt=document.createElement("button");bt.type="button";bt.className="cm-fijar";bt.textContent="Fijar "+eur(nuevo);bt.onclick=async()=>{if(!confirm("\u00bfFijar "+eur(nuevo)+" como importe que "+c.nombre+" os pag\u00f3 por \u00ab"+(t.trabajo||"")+"\u00bb? Es el precio menos su comisi\u00f3n, con el coste y el porcentaje actuales."))return;const old={i:t.comisionPagadaImporte,f:t.comisionPagadaFecha};t.comisionPagadaImporte=nuevo;t.comisionPagadaFecha=hoyISO();try{await guardarTrabajoBD(t)}catch(e){t.comisionPagadaImporte=old.i;t.comisionPagadaFecha=old.f;alert("No se pudo guardar: "+((e&&e.message)||e))}calc()};pi.appendChild(bt)}}}});
 const com=R(ben*p/100);
-g("cm-res").innerHTML='<div class="cm-box"><span>Venta</span><b>'+eur(R(venta))+'</b></div><div class="cm-box"><span>Coste</span><b>'+eur(R(coste))+'</b></div><div class="cm-box"><span>Beneficio</span><b'+(ben<0?' class="neg"':'')+'>'+eur(R(ben))+'</b></div><div class="cm-box gr"><span>Se lleva '+esc(c.nombre)+' ('+p+"%)</span><b>"+eur(com)+'</b></div><div class="cm-box"><span>Te queda a ti</span><b>'+eur(R(ben-com))+'</b></div><div class="cm-box"><span>Ya pagado a '+esc(c.nombre)+'</span><b>'+eur(R(pag))+'</b></div><div class="cm-box" style="border:2px solid #b6d63a"><span>Pendiente de pagarle</span><b>'+eur(R(pend))+'</b></div>';
-const bp=g("cm-pagar");if(bp){const n=cont_rows().filter(d=>{const t=trabajos.find(x=>x.id===d.dataset.id);return t.precio!=null&&t.coste!=null&&!t.comisionPagada}).length;bp.disabled=!n;bp.style.opacity=n?1:.5;bp.textContent=n?"Marcar comisión como pagada a "+c.nombre+" en todo lo que se ve ("+n+")":"La comisión de todo lo que se ve ya está pagada"}
-g("cm-aviso").textContent=(falta?falta+(falta>1?" trabajos sin coste":" trabajo sin coste")+": no cuentan en los totales hasta que pongas el coste. ":"")+(sinImp?sinImp+(sinImp>1?" trabajos marcados como pagados sin importe fijado":" trabajo marcado como pagado sin importe fijado")+": no suman en Ya pagado hasta que pulses Fijar.":"")}
+g("cm-res").innerHTML='<div class="cm-box"><span>Venta</span><b>'+eur(R(venta))+'</b></div><div class="cm-box"><span>Coste</span><b>'+eur(R(coste))+'</b></div><div class="cm-box"><span>Beneficio</span><b'+(ben<0?' class="neg"':'')+'>'+eur(R(ben))+'</b></div><div class="cm-box gr"><span>Se queda '+esc(c.nombre)+' ('+p+"%)</span><b>"+eur(com)+'</b></div><div class="cm-box"><span>Nuestro beneficio</span><b'+(ben-com<0?' class="neg"':'')+'>'+eur(R(ben-com))+'</b></div><div class="cm-box"><span>'+esc(c.nombre)+' nos tiene que pagar (coste + beneficio)</span><b>'+eur(R(nos))+'</b></div><div class="cm-box"><span>Ya cobrado de '+esc(c.nombre)+'</span><b>'+eur(R(pag))+'</b></div><div class="cm-box" style="border:2px solid #b6d63a"><span>Pendiente de cobrar a '+esc(c.nombre)+'</span><b>'+eur(R(pend))+'</b></div>';
+const bp=g("cm-pagar");if(bp){const n=cont_rows().filter(d=>{const t=trabajos.find(x=>x.id===d.dataset.id);return t.precio!=null&&t.coste!=null&&!t.comisionPagada}).length;bp.disabled=!n;bp.style.opacity=n?1:.5;bp.textContent=n?"Marcar como cobrado de "+c.nombre+" todo lo que se ve ("+n+")":"Todo lo que se ve ya está cobrado de "+c.nombre}
+g("cm-aviso").textContent=(falta?falta+(falta>1?" trabajos sin coste":" trabajo sin coste")+": no cuentan en los totales hasta que pongas el coste. ":"")+(sinImp?sinImp+(sinImp>1?" trabajos marcados como cobrados con importe por revisar":" trabajo marcado como cobrado con importe por revisar")+": no suman en Ya cobrado hasta que pulses Fijar.":"")}
 const cont_rows=()=>[...document.querySelectorAll("#cm-cont .cm-row[data-id]")];
 tb.onclick=()=>cambiarVista("comision");
 const orig=cambiarVista;
