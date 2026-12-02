@@ -1286,7 +1286,9 @@ setTimeout(etiqueta,1500);
 #vista-fotos .ft-cap{padding:8px 10px 10px;cursor:pointer}
 #vista-fotos .ft-cap small{display:block;font-size:11px;font-weight:700;color:#5a6642;text-transform:uppercase;letter-spacing:.03em}
 #vista-fotos .ft-cap span{display:block;font-size:14px;color:#16200a;font-weight:600;margin-top:2px;word-break:break-word}
-#vista-fotos .ft-cap em{display:block;font-size:12px;color:#3d5a10;font-style:normal;font-weight:600;margin-top:2px}
+#vista-fotos .ft-cap .ft-cl{font-size:13px;color:#16200a;letter-spacing:.02em}
+#vista-fotos .ft-cap em.ft-sn{color:#9aa386;font-weight:400}
+#vista-fotos .ft-cap em{font-size:14px!important;display:block;font-size:12px;color:#3d5a10;font-style:normal;font-weight:600;margin-top:2px}
 #vista-fotos .ft-cap i{display:block;font-size:12px;color:#6b7753;font-style:normal;margin-top:2px}
 #vista-fotos .ft-cap:hover span{text-decoration:underline}
 #vista-fotos .ft-vacio{padding:30px;text-align:center;color:#5a6642;background:#fff;border-radius:14px}
@@ -1317,11 +1319,11 @@ l.sort((a,b)=>String(b.fecha||"").localeCompare(String(a.fecha||""))||(b.ts||0)-
 const w=g("ft-grid");w.innerHTML="";
 const porNota=t=>{if(!q)return null;if(norm2(t.trabajo+" "+((cli(t.clienteId)||{}).nombre||"")+" "+(t.obs||"")).includes(q))return null;const m=(t.fotos||[]).filter(f=>nota(t,f).includes(q));return m.length?m:null};
 const nomC=t=>((cli(t.clienteId)||{}).nombre)||"SIN CLIENTE";
-const cap=(t,f)=>{const d=document.createElement("div");d.className="ft-cap";d.title="Abrir el trabajo (solo lectura)";const nt0=f&&(t.fotoNotas||{})[f];d.innerHTML="<small>"+esc(nomC(t))+"</small><span>"+esc(t.trabajo||"")+"</span>"+(nt0?"<em>"+esc(nt0)+"</em>":"")+"<i>"+esc(fFecha(t.fecha))+"</i>";d.onclick=()=>{if(window.abrirLectura)abrirLectura(t.id)};return d};
+const cap=(t,f)=>{const d=document.createElement("div");d.className="ft-cap";d.title="Abrir el trabajo (solo lectura)";const nt0=f&&(t.fotoNotas||{})[f];d.innerHTML='<small class="ft-cl">'+esc(nomC(t))+'</small>'+(f?(nt0?'<em>'+esc(nt0)+'</em>':'<em class="ft-sn">SIN DESCRIPCI\u00d3N</em>'):'')+'<span>'+esc(t.trabajo||"")+'</span><i>'+esc(fFecha(t.fecha))+'</i>';return d};
 let nt=0,nf=0;
 if(modo==="trab"){l.forEach(t=>{nt++;const fs=porNota(t)||t.fotos||[];nf+=fs.length;const d=document.createElement("div");d.className="ft-card";const im=document.createElement("div");
 if(fs.length){im.className="ft-img";im.dataset.fid=fs[0];im.dataset.fotos=fs.join(",");im.dataset.notas=JSON.stringify(t.fotoNotas||{});im.title="Ver fotos";im.innerHTML="<span></span>"+(fs.length>1?"<b>"+fs.length+" fotos</b>":"");im.firstChild.textContent="";cargaImg(im)}else{im.className="ft-img nofoto";im.textContent="sin foto"}
-d.appendChild(im);d.appendChild(cap(t,porNota(t)?fs[0]:null));w.appendChild(d)})}
+d.appendChild(im);d.appendChild(cap(t,fs[0]||null));w.appendChild(d)})}
 else{l.forEach(t=>{nt++;const pn=porNota(t);if(!(t.fotos||[]).length){const d=document.createElement("div");d.className="ft-card";const im=document.createElement("div");im.className="ft-img nofoto";im.textContent="sin foto";d.appendChild(im);d.appendChild(cap(t));w.appendChild(d)}(t.fotos||[]).forEach((f,i,arr)=>{if(pn&&!pn.includes(f))return;nf++;const d=document.createElement("div");d.className="ft-card";const im=document.createElement("div");im.className="ft-img";im.dataset.fid=f;im.dataset.fotos=arr.slice(i).concat(arr.slice(0,i)).join(",");im.dataset.notas=JSON.stringify(t.fotoNotas||{});im.title="Ver foto";im.innerHTML="<span></span>";cargaImg(im);
 im.onclick=null;im.dataset.i=i;d.appendChild(im);d.appendChild(cap(t,f));w.appendChild(d)})})}
 g("ft-n").textContent=nt?(nt+(nt>1?" trabajos":" trabajo")+" · "+nf+(nf===1?" foto":" fotos")):"";
