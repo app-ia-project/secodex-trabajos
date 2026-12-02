@@ -68,7 +68,7 @@ footer button{font-size:12px;padding:6px 10px}
 .krow{display:grid;grid-template-columns:1fr 90px 100px 100px;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .krow.hdr{background:none;border:none;font-size:12px;color:var(--mut);padding:0 14px;font-weight:700}
 .krow .nm b{display:block}.krow .nm span{color:var(--mut);font-size:13px}
-.krow .pr{text-align:right;font-weight:700}
+.krow .pr{text-align:right;font-weight:700}.krow:not(.hdr):hover{background:#f4f8ea}.krow .nm b{text-decoration:underline;text-decoration-color:#b6d63a;text-underline-offset:3px}
 .krow label.kx{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut);cursor:pointer}
 .krow label.kx input{width:30px;height:30px;cursor:pointer;accent-color:var(--entr)}
 .krow.hecho{background:#f1faf4;border-color:#bfe3cd}
@@ -255,7 +255,7 @@ v.querySelector("#cb-no").onclick=function(){fin(false)};
 v.addEventListener("mousedown",function(e){if(e.target===v)fin(false)});
 })};
 </script>
-<style>#f-papel-row.pide,#f-laser-row.pide,#f-trasera-row.pide,#f-corte-row.pide{background:#fff6e0;border:2px solid #f0b43c;border-radius:14px;padding:8px 10px}.acuenta{font-size:12px;font-weight:700;color:#2d6a14;margin:2px 0}#f-pagos-row .pg{display:flex;gap:8px;align-items:center;background:#f4f8ea;border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}#f-pagos-row .pg b{white-space:nowrap}#f-pagos-row .pg span{flex:1;color:#4a5736;font-size:13px}#f-pagos-row .pg button{border:none;background:none;color:#a33;font-size:16px;cursor:pointer;font-weight:700}#f-pagos-row .pagoadd{display:flex;gap:8px;flex-wrap:wrap}#f-pagos-row .pagoadd input{flex:1 1 110px;min-width:0}#f-pagos-row .pagoadd input#f-pago-nota{flex:2 1 160px;text-transform:uppercase}.ptag.corte{background:#fff1dc;color:#8a4b00;border-color:#f0cf9c}</style><style>#c-notas,#p-notas,#f-trabajo,#f-obs,#p-desc,#n-nombre,#pn-nombre,#c-nombre,#c-persona,#c-facnombre{text-transform:uppercase}</style>
+<style>#f-papel-row.pide,#f-laser-row.pide,#f-trasera-row.pide,#f-corte-row.pide{background:#fff6e0;border:2px solid #f0b43c;border-radius:14px;padding:8px 10px}#velo.lectura button:disabled,#velo.lectura input:disabled,#velo.lectura select:disabled,#velo.lectura textarea:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor}#velo.lectura #m-guardar{display:none}.acuenta{font-size:12px;font-weight:700;color:#2d6a14;margin:2px 0}#f-pagos-row .pg{display:flex;gap:8px;align-items:center;background:#f4f8ea;border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}#f-pagos-row .pg b{white-space:nowrap}#f-pagos-row .pg span{flex:1;color:#4a5736;font-size:13px}#f-pagos-row .pg button{border:none;background:none;color:#a33;font-size:16px;cursor:pointer;font-weight:700}#f-pagos-row .pagoadd{display:flex;gap:8px;flex-wrap:wrap}#f-pagos-row .pagoadd input{flex:1 1 110px;min-width:0}#f-pagos-row .pagoadd input#f-pago-nota{flex:2 1 160px;text-transform:uppercase}.ptag.corte{background:#fff1dc;color:#8a4b00;border-color:#f0cf9c}</style><style>#c-notas,#p-notas,#f-trabajo,#f-obs,#p-desc,#n-nombre,#pn-nombre,#c-nombre,#c-persona,#c-facnombre{text-transform:uppercase}</style>
 </head>
 <body>
 <header>
@@ -578,7 +578,7 @@ if(!items.length){w.className="";w.innerHTML="";return}
 const tot=items.reduce((n,x)=>n+resto(x.t),0);
 w.className="avisos on";
 w.innerHTML=`<div class="aviso"><h3>\u{1F4B6} Terminados sin cobrar: ${items.length}${tot?" · "+eur(tot):""}</h3><div style="max-height:260px;overflow:auto">`+items.map(({t,ref,d})=>{const txt=d===null?"Sin fecha":d<0?"Desde hace "+(-d===1?"1 día":-d+" días")+" ("+fFecha(ref)+")":d===0?"Hoy ("+fFecha(ref)+")":"Fecha: "+fFecha(ref);const cls=d!==null&&d<0?"p-ven":"";return`<div class="item" data-id="${t.id}"><span>${esc(nomCli(t))||"Sin cliente"} \u2014 ${esc(t.trabajo)||"(sin descripción)"}</span><b class="${cls}">${txt}${t.precio==null?"":pagado(t)>0?" · resta "+eur(resto(t))+" (a cuenta "+eur(pagado(t))+")":" · "+eur(t.precio)}</b></div>`}).join("")+`</div></div>`;
-w.querySelectorAll(".item").forEach(e=>e.onclick=()=>abrir(e.dataset.id))}
+w.querySelectorAll(".item").forEach(e=>e.onclick=()=>abrirLectura(e.dataset.id))}
 function pintarCobros(){pintarAvisosCobro();const q=norm($("kbusca").value).trim(),f=$("kfiltro").value;
 const l=trabajos.filter(t=>{const cob=esCob(t),fac=esFact(t);
 if(f==="sc"&&cob)return false;if(f==="sf"&&fac)return false;if(f==="ok"&&!(cob&&fac))return false;
@@ -588,7 +588,7 @@ if(l.length){const h=document.createElement("div");h.className="krow hdr";h.inne
 l.forEach(t=>{const cob=esCob(t),cobE=t.estado==="cobrado",fac=esFact(t);const d=document.createElement("div");d.className="krow"+(cob&&fac?" hecho":"");
 d.innerHTML=`<div class="nm"><b>${esc(nomCli(t))||"Sin cliente"}</b><span>${esc(t.trabajo)||"(sin descripción)"} · ${fFecha(t.fecha)}</span></div><div class="pr">${t.precio==null?"":eur(t.precio)}${pagado(t)>0&&!esCob(t)?`<small style="display:block;font-size:11px;color:#2d6a14;font-weight:700">A cuenta ${eur(pagado(t))} \u00b7 resta ${eur(resto(t))}</small>`:""}</div>
 <label class="kx"><input type="checkbox" data-k="f" ${fac?"checked":""} ${cobE?"disabled":""}>${fac?"Facturado":"Sin facturar"}</label><label class="kx"><input type="checkbox" data-k="c" ${cob?"checked":""}>${cobE?"Cobrado":cob?"Cobrado por adelantado":"Sin cobrar"}</label>`;
-d.querySelectorAll("input").forEach(i=>i.onchange=()=>marcarCobro(t,i.dataset.k,i.checked));g.appendChild(d)})}
+d.querySelectorAll("input").forEach(i=>i.onchange=()=>marcarCobro(t,i.dataset.k,i.checked));d.style.cursor="pointer";d.title="Ver el trabajo (solo lectura)";d.onclick=e=>{if(e.target.closest("label,input"))return;abrirLectura(t.id)};g.appendChild(d)})}
 async function marcarCobro(t,k,on){const old={estado:t.estado,facturado:t.facturado,ts:t.ts,adelanto:t.adelanto};
 if(k==="f")t.estado=on?"facturado":"entregado";else if(on){if(t.estado==="pendiente"||t.estado==="encurso")t.adelanto=true;else t.estado="cobrado"}else{t.adelanto=false;if(t.estado==="cobrado")t.estado=t.factura?"facturado":"entregado"}if(t.facturado!==undefined)t.facturado=esFact({estado:t.estado});t.ts=Date.now();
 try{await guardarTrabajoBD(t)}catch(e){Object.assign(t,old);alert("No se pudo guardar: "+(e.message||e))}
@@ -679,8 +679,14 @@ $("f-carpeta").value=t?.carpeta||(!t?(cli($("f-clisel").value)?.carpeta||""):"")
 fotosTmp=t?[...(t.fotos||[])]:[];notasTmp=t?{...(t.fotoNotas||{})}:{};fotosNuevas={};pintarFotosTmp();
 $("m-borrar").style.display=t?"inline-block":"none";
 $("velo").classList.add("abierto")}
-function cerrar(){$("velo").classList.remove("abierto");editId=null;fotosTmp=[];fotosNuevas={};if(recargaPendiente){recargaPendiente=false;marcarRecarga()}}
-async function guardarModal(){let clienteId=$("f-clisel").value;
+function leerModo(on){const v=$("velo");v.classList.toggle("lectura",on);
+v.querySelectorAll(".modal input,.modal select,.modal textarea,.modal button").forEach(e=>{if(e.id==="m-cancelar"||e.id==="m-editar")return;if(on){if(!e.disabled){e.disabled=true;e.dataset.lec="1"}}else if(e.dataset.lec){e.disabled=false;delete e.dataset.lec}});
+$("m-guardar").style.display=on?"none":"";$("m-cancelar").textContent=on?"Cerrar":"Cancelar";let be=$("m-editar");
+if(on){if(!be){be=document.createElement("button");be.type="button";be.className="btn prim";be.id="m-editar";be.textContent="Editar";$("m-cancelar").parentNode.insertBefore(be,$("m-cancelar"));be.onclick=()=>{const id=editId;abrir(id)}}be.style.display="";$("m-borrar").style.display="none";$("mtitulo").textContent="Trabajo (solo lectura)"}else if(be)be.style.display="none"}
+function abrirLectura(id){abrir(id);leerModo(true)}
+const _abrirBase=abrir;abrir=function(id){leerModo(false);return _abrirBase.apply(this,arguments)};
+function cerrar(){leerModo(false);$("velo").classList.remove("abierto");editId=null;fotosTmp=[];fotosNuevas={};if(recargaPendiente){recargaPendiente=false;marcarRecarga()}}
+async function guardarModal(){if($("velo").classList.contains("lectura"))return;let clienteId=$("f-clisel").value;
 if(clienteId==="__nuevo"){const nombre=$("n-nombre").value.trim();if(!nombre){alert("Pon el nombre del cliente nuevo.");return}
 let c=clientes.find(x=>norm(x.nombre)===norm(nombre));
 if(!c){c={id:uid(),ts:Date.now(),nombre,persona:"",tel:$("n-tel").value.trim(),email:$("n-email").value.trim(),notas:""};
