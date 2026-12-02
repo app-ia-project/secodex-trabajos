@@ -422,7 +422,7 @@ let corteTmp="",traseraTmp="",lasM="",lasC="",lasK="",papelTmp="";
 const esMulti=k=>norm(nomProc(k)).includes("multifuncion");
 const llevaMulti=t=>(t.procesos||[]).some(esMulti);
 function actPapel(){const r=$("f-papel-row");if(!r)return;const v=[...procsTmp].some(esMulti);r.style.display=v?"block":"none";r.classList.toggle("pide",v&&!papelTmp);r.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===papelTmp))}
-const esLaser=k=>{const n=norm(nomProc(k));return n.includes("grabado")&&n.includes("laser")};
+const esLaser=k=>{const n=norm(nomProc(k));return n.includes("grabado")&&n.includes("laser")&&n.includes("placa")};
 const llevaLaser=t=>(t.procesos||[]).some(esLaser);
 const LAS_TXT={metalica:"Metálica",abs:"ABS",dorada:"Dorada",plateada:"Plateada",redondeados:"Cantos redondeados",rectos:"Cantos rectos"};
 function actLaser(){const r=$("f-laser-row");if(!r)return;const v=[...procsTmp].some(esLaser);r.style.display=v?"block":"none";r.classList.toggle("pide",v&&!(lasM&&lasC&&lasK));[["m",lasM],["c",lasC],["k",lasK]].forEach(([g,val])=>r.querySelectorAll('button[data-g="'+g+'"]').forEach(b=>b.classList.toggle("on",b.dataset.v===val)))}
