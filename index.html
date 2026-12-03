@@ -556,9 +556,9 @@ pintarAvisos();
 if(vista==="clientes"){pintarClientes();return}
 if(vista==="cobros"){pintarCobros();return}
 pintarFiltroCli();pintarFecha();$("fcliente").value=F.cliente;
-const l=visibles();const grid=$("lista");grid.innerHTML="";
-$("cuenta").textContent=hayFiltros()?`${l.length} de ${trabajos.length} trabajos`:`${trabajos.length} trabajos`;
-const v=$("vacio");v.style.display=l.length?"none":"block";
+const todos=visibles();const l=window.__pagT(todos);const grid=$("lista");grid.innerHTML="";
+$("cuenta").textContent=hayFiltros()?`${todos.length} de ${trabajos.length} trabajos`:`${trabajos.length} trabajos`;
+const v=$("vacio");v.style.display=todos.length?"none":"block";
 v.innerHTML=trabajos.length?"Ningún trabajo coincide con los filtros.":"No hay trabajos que mostrar.<br>Pulsa <b>+ Nuevo trabajo</b> para apuntar el primero.";
 for(const t of l){const card=document.createElement("div");card.className="card";
 let src=t.fotos&&t.fotos.length?await fotoSrc(t.fotos[0]):null;
@@ -1025,7 +1025,7 @@ const cont=document.createElement("div");cont.id="lista2";cont.style.display="no
 const vs=document.createElement("div");vs.className="vsel";vs.innerHTML='<button data-m="lista">☰ Lista</button><button data-m="mini">▦ Miniaturas</button>';
 g("nuevo").parentNode.insertBefore(vs,g("nuevo"));
 const marcar=()=>vs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.m===modo));marcar();
-async function lista(){const l=visibles();cont.innerHTML="";
+async function lista(){const l=window.__pagT(visibles());cont.innerHTML="";
 if(!l.length)return;
 const h=document.createElement("div");h.className="lrow hdr";h.innerHTML="<span></span><span>Cliente</span><span class=ldesc>Trabajo</span><span class=lfecha>Entrada</span><span class=lfecha>Entrega</span><span class=lest>Estado</span><span style='text-align:right'>Precio</span><span class=lwa></span>";cont.appendChild(h);
 for(const t of l){const d=document.createElement("div");d.className="lrow";
@@ -1316,6 +1316,7 @@ let l=trabajos.filter(t=>{if(c==="-"){if(t.clienteId)return false}else if(c&&t.c
 const nf=(t.fotos||[]).length;if(sel==="con"&&!nf)return false;if(sel==="sin"&&nf)return false;
 if(q&&!norm2(t.trabajo+" "+((cli(t.clienteId)||{}).nombre||"")).includes(q)&&!(t.fotos||[]).some(f=>nota(t,f).includes(q)))return false;return true});
 l.sort((a,b)=>String(b.fecha||"").localeCompare(String(a.fecha||""))||(b.ts||0)-(a.ts||0));
+l=window.__pagF(l,[c,sel,modo,q].join("|"),()=>pintarFotos());
 const w=g("ft-grid");w.innerHTML="";
 const porNota=t=>{if(!q)return null;if(norm2(t.trabajo+" "+((cli(t.clienteId)||{}).nombre||"")).includes(q))return null;const m=(t.fotos||[]).filter(f=>nota(t,f).includes(q));return m.length?m:null};
 const nomC=t=>((cli(t.clienteId)||{}).nombre)||"SIN CLIENTE";
@@ -1422,6 +1423,35 @@ else{r.textContent="Todos";r.className="fres vacio2"}
 const p1=window.pintarChips;window.pintarChips=function(){p1.apply(this,arguments);act()};
 const p2=window.pintarChipsP;window.pintarChipsP=function(){p2.apply(this,arguments);act()};
 act();
+})();
+</script>
+
+<style>
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0 8px;font-size:14px;color:#3d4c1e}
+.pager .btn{padding:8px 16px}
+.pager .btn[disabled]{opacity:.4;cursor:default}
+.pager .pginfo{font-weight:700}
+.pager .pgtot{color:#7a846b;font-size:13px}
+</style>
+<script>
+(function(){
+const TAM_T=24,TAM_F=18;
+const est={t:{p:1,sig:""},f:{p:1,sig:""}};
+const g=id=>document.getElementById(id);
+function sigT(){return JSON.stringify(F,(k,v)=>v instanceof Set?[...v].sort():v)}
+function recorta(k,arr,tam,sig){const e=est[k];if(e.sig!==sig){e.sig=sig;e.p=1}
+const n=Math.max(1,Math.ceil(arr.length/tam));if(e.p>n)e.p=n;if(e.p<1)e.p=1;
+return arr.slice((e.p-1)*tam,e.p*tam)}
+function pager(k,total,tam,anchor,alCambiar){
+let el=g("pg-"+k);if(!el){el=document.createElement("div");el.id="pg-"+k;el.className="pager"}
+if(anchor&&el.previousSibling!==anchor)anchor.parentNode.insertBefore(el,anchor.nextSibling);
+const n=Math.max(1,Math.ceil(total/tam));
+if(n<=1){el.style.display="none";return}
+el.style.display="flex";const p=est[k].p;
+el.innerHTML='<button class="btn" type="button" data-d="-1"'+(p<=1?" disabled":"")+'>\u2190 Anterior</button><span class="pginfo">P\u00e1gina '+p+' de '+n+'</span><button class="btn" type="button" data-d="1"'+(p>=n?" disabled":"")+'>Siguiente \u2192</button><span class="pgtot">'+total+' en total</span>';
+el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const d=+b.dataset.d;const q=est[k].p+d;if(q<1||q>n)return;est[k].p=q;alCambiar();el.scrollIntoView&&0;const top=g(k==="t"?"lista":"ft-grid");window.scrollTo({top:Math.max(0,(top.getBoundingClientRect().top+window.scrollY)-120),behavior:"smooth"})})}
+window.__pagT=function(todos){const l=recorta("t",todos,TAM_T,sigT());pager("t",todos.length,TAM_T,g("lista2")||g("lista"),()=>pintar());return l};
+window.__pagF=function(todos,sig,cb){const l=recorta("f",todos,TAM_F,sig);pager("f",todos.length,TAM_F,g("ft-grid"),cb);return l};
 })();
 </script>
 
