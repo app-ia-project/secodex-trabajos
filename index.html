@@ -1386,6 +1386,45 @@ const acc=document.querySelector("#vista-trabajos .facc");
 if(acc){const b=document.createElement("button");b.className="btn";b.id="imprimir";b.style.cssText="padding:8px 14px;font-size:13px;margin-left:8px";b.textContent="\ud83d\udda8 Imprimir";b.title="Imprimir el listado de trabajos que se ve (respeta los filtros)";b.onclick=()=>imprimirTrabajos();acc.appendChild(b)}
 })();
 </script>
+<style>
+.fdesp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fdesp .btn{padding:6px 14px;font-size:13px}
+.fdesp .fres{font-size:13px;color:#3d4c1e;font-weight:600}
+.fdesp .fres.vacio2{color:#7a846b;font-weight:400}
+.chips.cerrado{display:none}
+</style>
+<script>
+(function(){
+const DEF=[["chips","Estado","estados",()=>ESTADOS],["chipsp","Proceso","procs",()=>PROCESOS]];
+const abierto={};
+DEF.forEach(([id,tit,key,lista])=>{
+const cont=document.getElementById(id);if(!cont)return;
+const barra=document.createElement("div");barra.className="fdesp";barra.id="d-"+id;
+const b=document.createElement("button");b.type="button";b.className="btn";b.id="db-"+id;
+const r=document.createElement("span");r.className="fres";
+barra.appendChild(b);barra.appendChild(r);
+cont.parentNode.insertBefore(barra,cont);
+abierto[id]=false;
+b.onclick=()=>{abierto[id]=!abierto[id];act()};
+});
+function act(){
+DEF.forEach(([id,tit,key,lista])=>{
+const cont=document.getElementById(id),b=document.getElementById("db-"+id),r=b.nextSibling;
+const o=abierto[id];cont.classList.toggle("cerrado",!o);
+const plural=tit==="Estado"?"estados":"procesos";
+b.textContent=(o?"Ocultar ":"Ver ")+plural+(o?" ▴":" ▾");
+b.setAttribute("aria-expanded",o?"true":"false");
+const sel=[...F[key]];
+if(sel.length){const nm=sel.map(k=>{const f=lista().find(x=>x[0]===k);return f?f[1]:nomProc(k)});r.textContent="Activo: "+nm.join(", ");r.className="fres"}
+else{r.textContent="Todos";r.className="fres vacio2"}
+});
+}
+const p1=window.pintarChips;window.pintarChips=function(){p1.apply(this,arguments);act()};
+const p2=window.pintarChipsP;window.pintarChipsP=function(){p2.apply(this,arguments);act()};
+act();
+})();
+</script>
+
 </body>
 </html>
 
