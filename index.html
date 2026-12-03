@@ -600,8 +600,8 @@ let CF="";
 function pendCli(c){const ts=trabajosDe(c.id);return{n:ts.length,p:ts.filter(t=>!esCob(t)&&t.estado!=="pendiente"&&t.estado!=="encurso").length,u:ts.filter(t=>!esCob(t)).length}}
 function pintarClientes(){const q=norm($("cbusca").value).trim();
 {const nP=clientes.filter(c=>pendCli(c).p>0).length,nO=clientes.filter(c=>{const x=pendCli(c);return x.n>0&&x.u===0}).length;const bar=$("cfiltro");if(bar){bar.innerHTML="";[["","Todos"],["pend","Pendiente de cobro ("+nP+")"],["ok","Todo cobrado ("+nO+")"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(CF===v?" on":"");b.textContent=n;b.onclick=()=>{CF=v;pintarClientes()};bar.appendChild(b)})}}
-const l=clientes.filter(c=>{if(CF){const x=pendCli(c);if(CF==="pend"&&x.p===0)return false;if(CF==="ok"&&!(x.n>0&&x.u===0))return false}return true}).filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
-const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=l.length?"none":"block";
+let l=clientes.filter(c=>{if(CF){const x=pendCli(c);if(CF==="pend"&&x.p===0)return false;if(CF==="ok"&&!(x.n>0&&x.u===0))return false}return true}).filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+const todosC=l;l=window.__pagC(todosC,[CF,q].join("|"));const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=todosC.length?"none":"block";
 v.innerHTML=clientes.length?(CF==="pend"?"Ningún cliente tiene cobros pendientes.":CF==="ok"?"Ningún cliente tiene todo cobrado.":"Ningún cliente coincide."):"Todavía no hay clientes.<br>Pulsa <b>+ Nuevo cliente</b> o créalos al apuntar un trabajo.";
 const mC=window.modoC||"mini";g.className=mC==="lista"?"lcontcli":"grid";
 if(mC==="lista"&&l.length){const h=document.createElement("div");h.className="lrow lrcli hdr";h.innerHTML="<span>Cliente</span><span>Contacto</span><span>Facturación y notas</span><span style='text-align:center'>Trabajos</span><span>Cobro</span>";g.appendChild(h)}
@@ -1436,7 +1436,7 @@ act();
 <script>
 (function(){
 const TAM_T=24,TAM_F=18;
-const est={t:{p:1,sig:""},f:{p:1,sig:""}};
+const est={t:{p:1,sig:""},f:{p:1,sig:""},c:{p:1,sig:""}};
 const g=id=>document.getElementById(id);
 function sigT(){return JSON.stringify(F,(k,v)=>v instanceof Set?[...v].sort():v)}
 function recorta(k,arr,tam,sig){const e=est[k];if(e.sig!==sig){e.sig=sig;e.p=1}
@@ -1449,8 +1449,9 @@ const n=Math.max(1,Math.ceil(total/tam));
 if(n<=1){el.style.display="none";return}
 el.style.display="flex";const p=est[k].p;
 el.innerHTML='<button class="btn" type="button" data-d="-1"'+(p<=1?" disabled":"")+'>\u2190 Anterior</button><span class="pginfo">P\u00e1gina '+p+' de '+n+'</span><button class="btn" type="button" data-d="1"'+(p>=n?" disabled":"")+'>Siguiente \u2192</button><span class="pgtot">'+total+' en total</span>';
-el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const d=+b.dataset.d;const q=est[k].p+d;if(q<1||q>n)return;est[k].p=q;alCambiar();el.scrollIntoView&&0;const top=g(k==="t"?"lista":"ft-grid");window.scrollTo({top:Math.max(0,(top.getBoundingClientRect().top+window.scrollY)-120),behavior:"smooth"})})}
+el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const d=+b.dataset.d;const q=est[k].p+d;if(q<1||q>n)return;est[k].p=q;alCambiar();el.scrollIntoView&&0;const top=g(k==="t"?"lista":k==="c"?"clista":"ft-grid");window.scrollTo({top:Math.max(0,(top.getBoundingClientRect().top+window.scrollY)-120),behavior:"smooth"})})}
 window.__pagT=function(todos){const l=recorta("t",todos,TAM_T,sigT());pager("t",todos.length,TAM_T,g("lista2")||g("lista"),()=>pintar());return l};
+window.__pagC=function(todos,sig){const l=recorta("c",todos,24,sig);pager("c",todos.length,24,g("clista"),()=>pintarClientes());return l};
 window.__pagF=function(todos,sig,cb){const l=recorta("f",todos,TAM_F,sig);pager("f",todos.length,TAM_F,g("ft-grid"),cb);return l};
 })();
 </script>
