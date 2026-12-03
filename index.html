@@ -1455,6 +1455,59 @@ window.__pagF=function(todos,sig,cb){const l=recorta("f",todos,TAM_F,sig);pager(
 })();
 </script>
 
+<style>
+#mnav,#mmas{display:none}
+@media(max-width:640px){
+.tabs{display:none!important}
+body{padding-bottom:78px}
+#mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9;background:#fff;border-top:1px solid #dfe5cf;box-shadow:0 -4px 16px rgba(60,80,20,.14);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px}
+#mnav button{flex:1;min-width:0;border:none;background:none;border-radius:12px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:600;color:#5a6642;cursor:pointer;font-family:inherit}
+#mnav button i{font-style:normal;font-size:20px;line-height:1}
+#mnav button.on{background:#eef6c9;color:#16200a}
+#mmas{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:9;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(40,60,10,.28);padding:8px;flex-direction:column;gap:4px}
+#mmas.abierto{display:flex}
+#mmas button{border:none;background:none;text-align:left;padding:14px 16px;border-radius:12px;font-size:16px;font-weight:600;color:#16200a;cursor:pointer;font-family:inherit;display:flex;gap:12px;align-items:center}
+#mmas button.on{background:#eef6c9}
+#mmas button i{font-style:normal;font-size:20px}
+}
+</style>
+<script>
+(function(){
+const tabs=document.querySelector(".tabs");if(!tabs)return;
+const nav=document.createElement("div");nav.id="mnav";
+const mas=document.createElement("div");mas.id="mmas";
+document.body.appendChild(mas);document.body.appendChild(nav);
+const ICON={"tab-trabajos":"\ud83d\udccb","tab-fotos":"\ud83d\udcf7","tab-clientes":"\ud83d\udc65","tab-cobros":"\ud83d\udcb6","tab-procesos":"\u2699\ufe0f","tab-presupuestos":"\ud83e\uddfe"};
+const PRINC=["tab-trabajos","tab-fotos","tab-clientes","tab-cobros"];
+const CORTO={"tab-cobros":"Cobros"};
+let abierto=false;
+function visible(b){return b&&b.style.display!=="none"}
+function cierra(){abierto=false;mas.classList.remove("abierto")}
+function ir(b){cierra();b.click();setTimeout(sync,60);window.scrollTo({top:0})}
+function mk(b,corto){const x=document.createElement("button");x.type="button";x.dataset.t=b.id;
+const ic=ICON[b.id]||"\u2022";x.innerHTML="<i>"+ic+"</i><span></span>";x.lastChild.textContent=(corto&&CORTO[b.id])||b.textContent.trim();
+x.onclick=()=>ir(b);return x}
+function construir(){
+nav.innerHTML="";mas.innerHTML="";
+const todos=[...tabs.querySelectorAll(".tab")];
+PRINC.forEach(id=>{const b=document.getElementById(id);if(b&&visible(b))nav.appendChild(mk(b,true))});
+const resto=todos.filter(b=>!PRINC.includes(b.id)&&visible(b));
+if(resto.length){const m=document.createElement("button");m.type="button";m.dataset.t="mas";m.innerHTML="<i>\u2630</i><span>M\u00e1s</span>";
+m.onclick=()=>{abierto=!abierto;mas.classList.toggle("abierto",abierto)};nav.appendChild(m);
+resto.forEach(b=>mas.appendChild(mk(b,false)))}
+sync()}
+function sync(){
+const todos=[...tabs.querySelectorAll(".tab")];const act=todos.find(b=>b.classList.contains("on"));
+const id=act?act.id:"";
+nav.querySelectorAll("button").forEach(x=>{const t=x.dataset.t;x.classList.toggle("on",t===id||(t==="mas"&&id&&!PRINC.includes(id)))});
+mas.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.t===id))}
+document.addEventListener("click",e=>{if(abierto&&!mas.contains(e.target)&&!nav.contains(e.target))cierra()});
+let t=null;const obs=new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{const n=[...tabs.querySelectorAll(".tab")].map(b=>b.id+(visible(b)?"1":"0")+b.textContent).join("|");if(n!==construir._n){construir._n=n;construir()}else sync()},30)});
+obs.observe(tabs,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style"],characterData:true});
+construir._n="";construir();
+})();
+</script>
+
 </body>
 </html>
 
