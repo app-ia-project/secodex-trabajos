@@ -596,13 +596,21 @@ pintar()}
 function urlWA(t){let d=String(t||"").trim();const plus=d.startsWith("+");d=d.replace(/\D/g,"");if(!d)return"";
 if(!plus&&d.startsWith("00"))d=d.slice(2);else if(!plus&&/^[6-9]\d{8}$/.test(d))d="34"+d;
 return d.length>=10&&d.length<=15?"https://wa.me/"+d:""}
-let CF="";
+let CF="";let CE=new Set(),CEopen=false;
+function estPillsC(ts){if(!CE.size)return"";return ESTADOS.filter(([k])=>CE.has(k)).map(([k,n])=>{const c=ts.filter(t=>t.estado===k).length;return c?`<span class="pill cest cest-${k}"><b>${c}</b> ${n}</span>`:""}).join("")}
+function barraEstadoC(){let w=document.getElementById("ce-wrap");const ref=$("cfiltro");if(!ref)return;
+if(!w){w=document.createElement("div");w.id="ce-wrap";w.className="fdesp";w.style.margin="0 0 12px";ref.parentNode.insertBefore(w,ref)}
+const sel=ESTADOS.filter(([k])=>CE.has(k)).map(x=>x[1]);
+w.innerHTML="";const b=document.createElement("button");b.type="button";b.className="btn";b.id="ce-btn";b.textContent=(CEopen?"Ocultar estados ▴":"Ver estados ▾");b.onclick=()=>{CEopen=!CEopen;pintarClientes()};w.appendChild(b);
+const r=document.createElement("span");r.className="fres"+(sel.length?"":" vacio2");r.textContent=sel.length?"Trabajos en: "+sel.join(", "):"Todos los estados";w.appendChild(r);
+const ch=document.createElement("div");ch.className="chips";ch.id="ce-chips";ch.style.cssText="flex-basis:100%;margin-top:4px;display:"+(CEopen?"flex":"none");
+[["","Todos"],...ESTADOS].forEach(([k,n])=>{const x=document.createElement("button");x.type="button";const on=k===""?CE.size===0:CE.has(k);x.className="chip"+(on?" on":"");x.textContent=n;x.onclick=()=>{if(k==="")CE.clear();else if(CE.has(k))CE.delete(k);else CE.add(k);pintarClientes()};ch.appendChild(x)});w.appendChild(ch)}
 function pendCli(c){const ts=trabajosDe(c.id);return{n:ts.length,p:ts.filter(t=>!esCob(t)&&t.estado!=="pendiente"&&t.estado!=="encurso").length,u:ts.filter(t=>!esCob(t)).length}}
-function pintarClientes(){const q=norm($("cbusca").value).trim();
+function pintarClientes(){const q=norm($("cbusca").value).trim();barraEstadoC();
 {const nP=clientes.filter(c=>pendCli(c).p>0).length,nO=clientes.filter(c=>{const x=pendCli(c);return x.n>0&&x.u===0}).length;const bar=$("cfiltro");if(bar){bar.innerHTML="";[["","Todos"],["pend","Pendiente de cobro ("+nP+")"],["ok","Todo cobrado ("+nO+")"]].forEach(([v,n])=>{const b=document.createElement("button");b.type="button";b.className="chip"+(CF===v?" on":"");b.textContent=n;b.onclick=()=>{CF=v;pintarClientes()};bar.appendChild(b)})}}
-let l=clientes.filter(c=>{if(CF){const x=pendCli(c);if(CF==="pend"&&x.p===0)return false;if(CF==="ok"&&!(x.n>0&&x.u===0))return false}return true}).filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
-const todosC=l;l=window.__pagC(todosC,[CF,q].join("|"));const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=todosC.length?"none":"block";
-v.innerHTML=clientes.length?(CF==="pend"?"Ningún cliente tiene cobros pendientes.":CF==="ok"?"Ningún cliente tiene todo cobrado.":"Ningún cliente coincide."):"Todavía no hay clientes.<br>Pulsa <b>+ Nuevo cliente</b> o créalos al apuntar un trabajo.";
+let l=clientes.filter(c=>{if(CE.size&&!trabajosDe(c.id).some(t=>CE.has(t.estado)))return false;if(CF){const x=pendCli(c);if(CF==="pend"&&x.p===0)return false;if(CF==="ok"&&!(x.n>0&&x.u===0))return false}return true}).filter(c=>!q||q.split(/\s+/).every(w=>norm([c.nombre,c.persona,c.fac_nif,c.fac_nombre,c.tel,c.email,c.notas].join(" ")).includes(w))).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+const todosC=l;l=window.__pagC(todosC,[CF,q,[...CE].sort().join(",")].join("|"));const g=$("clista");g.innerHTML="";const v=$("cvacio");v.style.display=todosC.length?"none":"block";
+v.innerHTML=clientes.length?(CE.size?"Ningún cliente tiene trabajos en esos estados."+(CF||q?" Prueba a quitar otros filtros.":""):CF==="pend"?"Ningún cliente tiene cobros pendientes.":CF==="ok"?"Ningún cliente tiene todo cobrado.":"Ningún cliente coincide."):"Todavía no hay clientes.<br>Pulsa <b>+ Nuevo cliente</b> o créalos al apuntar un trabajo.";
 const mC=window.modoC||"mini";g.className=mC==="lista"?"lcontcli":"grid";
 if(mC==="lista"&&l.length){const h=document.createElement("div");h.className="lrow lrcli hdr";h.innerHTML="<span>Cliente</span><span>Contacto</span><span>Facturación y notas</span><span style='text-align:center'>Trabajos</span><span>Cobro</span>";g.appendChild(h)}
 for(const c of l){const ts=trabajosDe(c.id);const pend=ts.filter(t=>!esCob(t)).reduce((s,t)=>s+resto(t),0);const pendN=ts.filter(t=>!esCob(t)).length;
@@ -610,7 +618,7 @@ if(mC==="lista"){const r=document.createElement("div");r.className="lrow lrcli";
 r.innerHTML=`<span class="lc1"><span class="lcli">${esc(c.nombre)}</span>${c.persona?`<span class="lsub">${esc(c.persona)}</span>`:""}</span>
 <span class="lc2">${c.tel?`<span><a href="tel:${esc(c.tel)}" onclick="event.stopPropagation()">${esc(c.tel)}</a>${urlWA(c.tel)?` <a class="wa" href="${urlWA(c.tel)}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(c.nombre)}" onclick="event.stopPropagation()">WhatsApp</a>`:""}</span>`:""}${c.email?`<span><a href="mailto:${esc(c.email)}" onclick="event.stopPropagation()">${esc(c.email)}</a></span>`:""}</span>
 <span class="lc3">${c.fac_nif||c.fac_nombre?`<span>🧾 ${esc(c.fac_nombre||c.nombre)}${c.fac_nif?" · "+esc(c.fac_nif):""}</span>`:""}${c.notas?`<span class="lsub">${esc(c.notas)}</span>`:""}</span>
-<span class="lc4"><b>${ts.length}</b></span>
+<span class="lc4"><b>${ts.length}</b>${CE.size?`<div class="cestl">${estPillsC(ts)}</div>`:""}</span>
 <span class="lc5">${pendN?`<span class="pill deuda">⚠ Por cobrar: <b>${pend?eur(pend):"sin importe"}</b></span>`:(ts.length?`<span class="pill alcorriente">✓ Al corriente</span>`:`<span class="lnone">—</span>`)}</span>`;
 r.onclick=()=>abrirCli(c.id);g.appendChild(r);continue}
 const d=document.createElement("div");d.className="card ficha";
@@ -620,7 +628,7 @@ ${c.tel?`<div class="linea"><a href="tel:${esc(c.tel)}" onclick="event.stopPropa
 ${c.email?`<div class="linea"><a href="mailto:${esc(c.email)}" onclick="event.stopPropagation()">${esc(c.email)}</a></div>`:""}
 ${c.fac_nif||c.fac_nombre?`<div class="linea">🧾 ${esc(c.fac_nombre||c.nombre)}${c.fac_nif?" · "+esc(c.fac_nif):""}</div>`:""}
 ${c.notas?`<div class="linea notas">${esc(c.notas)}</div>`:""}
-<div class="cifras"><span class="pill"><b>${ts.length}</b> trabajo${ts.length===1?"":"s"}</span>${pendN?`<span class="pill deuda">⚠ Por cobrar: <b>${pend?eur(pend):"sin importe"}</b></span>`:(ts.length?`<span class="pill alcorriente">✓ Al corriente</span>`:"")}</div>`;
+<div class="cifras"><span class="pill"><b>${ts.length}</b> trabajo${ts.length===1?"":"s"}</span>${estPillsC(ts)}${pendN?`<span class="pill deuda">⚠ Por cobrar: <b>${pend?eur(pend):"sin importe"}</b></span>`:(ts.length?`<span class="pill alcorriente">✓ Al corriente</span>`:"")}</div>`;
 d.onclick=()=>abrirCli(c.id);g.appendChild(d)}}
 function abrirCli(id){editCli=id;const c=id?cli(id):null;
 $("cmtitulo").textContent=c?"Ficha de cliente":"Nuevo cliente";
@@ -1509,6 +1517,7 @@ construir._n="";construir();
 })();
 </script>
 
+<style>.pill.cest{background:#16200a!important;color:#e4f58a!important}.pill.cest b{color:#e4f58a}.cestl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.cestl .pill{font-size:11px;padding:2px 8px}</style>
 </body>
 </html>
 
