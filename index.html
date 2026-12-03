@@ -1082,13 +1082,13 @@ const vs=document.createElement("div");vs.className="vsel";vs.style.marginLeft="
 function pintarPr(){chipsPr();const l=$$("prlista");l.innerHTML="";l.className=modoPr==="lista"?"prlst":"grid";
 const av=$$("pr-aviso");if(!av.dataset.msg){av.style.display=procTabla?"none":"block";av.style.color="#a33";av.textContent="No se puede leer la tabla de procesos en Supabase"+(procErr?" ("+procErr+")":"")+". Mientras tanto se usa la lista por defecto y no se puede cambiar."}
 let ocultos=0;
-PROCESOS.forEach(([k])=>{const todos=trabajos.filter(t=>(t.procesos||[]).includes(k));const pend=t=>t.estado!=="terminado";const ts=todos.filter(t=>pend(t)&&(PT==="si"?t.taller:PT==="no"?!t.taller:true));const act=ts.length,tal=ts.filter(t=>t.taller).length;
+PROCESOS.forEach(([k])=>{const todos=trabajos.filter(t=>(t.procesos||[]).includes(k));const pend=t=>t.estado==="pendiente"||t.estado==="encurso";const ts=todos.filter(t=>pend(t)&&(PT==="si"?t.taller:PT==="no"?!t.taller:true));const act=ts.length,tal=ts.filter(t=>t.taller).length;
 if(PT!==""&&act===0){ocultos++;return}
 const c=document.createElement("div");c.className="card prcard";
 c.innerHTML='<div class="cuerpo"><div class="cli"></div><div class="trab"></div><div class="prbtns"><button class="carpeta" data-a="ver" type="button">Ver trabajos</button><button class="carpeta" data-a="quitar" type="button">Quitar</button></div></div>';
 c.querySelector(".cli").textContent=k;
 c.querySelector(".trab").textContent=act+" por hacer"+(PT==="si"?" en taller":PT==="no"?" de recogida":"")+(PT===""&&act?" ("+tal+" taller · "+(act-tal)+" recogida)":"");
-c.querySelector('[data-a="ver"]').onclick=()=>{F.q="";F.cliente="";F.anio="";F.mes="";F.desde="";F.hasta="";F.procs=new Set([k]);F.estados=new Set(["pendiente","encurso","entregado","facturado","cobrado"]);F.taller=PT;F.fact="";try{sincronizarFiltros()}catch(e){}cambiarVista("trabajos")};
+c.querySelector('[data-a="ver"]').onclick=()=>{F.q="";F.cliente="";F.anio="";F.mes="";F.desde="";F.hasta="";F.procs=new Set([k]);F.estados=new Set(["pendiente","encurso"]);F.taller=PT;F.fact="";try{sincronizarFiltros()}catch(e){}cambiarVista("trabajos")};
 c.querySelector('[data-a="quitar"]').onclick=()=>quitar(k,todos.length);
 l.appendChild(c)});
 if(!PROCESOS.length){const v=document.createElement("div");v.className="vacio";v.style.display="block";v.textContent="No hay procesos. Escribe uno arriba y pulsa Añadir.";l.appendChild(v)}
