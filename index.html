@@ -1337,6 +1337,55 @@ const origP=pintar;
 pintar=async function(){const r=await origP.apply(this,arguments);try{if(vista==="fotos")pintarFotos()}catch(e){}return r};
 })();
 </script>
+<style>
+#hoja-imp{display:none}
+@media print{
+body>*:not(#hoja-imp){display:none!important}
+html,body{background:#fff!important;background-image:none!important}body::before,body::after{display:none!important}
+#hoja-imp{display:block!important;color:#000;font-family:Arial,Helvetica,sans-serif;padding:0}
+#hoja-imp h1{font-size:18px;margin:0 0 2px}
+#hoja-imp .hi-sub{font-size:11px;color:#333;margin:0 0 10px}
+#hoja-imp table{width:100%;border-collapse:collapse;font-size:11px}
+#hoja-imp th{background:#e8e8e8!important;text-align:left;padding:5px 6px;border-bottom:2px solid #000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#hoja-imp td{padding:5px 6px;border-bottom:1px solid #bbb;vertical-align:top}
+#hoja-imp tr{page-break-inside:avoid}
+#hoja-imp thead{display:table-header-group}
+#hoja-imp .d{white-space:nowrap}
+#hoja-imp .p{text-align:right;white-space:nowrap}
+@page{size:A4;margin:12mm}
+}
+</style>
+<script>
+(function(){
+const hoja=document.createElement("div");hoja.id="hoja-imp";document.body.appendChild(hoja);
+const eh=s=>esc(s==null?"":s);
+function descFiltros(){const p=[];
+if(F.cliente){const c=cli(F.cliente);p.push("Cliente: "+(c?c.nombre:""))}
+if(F.estados.size)p.push("Estado: "+[...F.estados].map(nombreEstado).join(", "));
+if(F.procs.size)p.push("Proceso: "+[...F.procs].join(", "));
+if(F.taller)p.push(F.taller==="taller"?"Pasa por el taller":"Recogida");
+if(F.anio)p.push("A\u00f1o: "+F.anio);
+if(F.mes)p.push("Mes: "+F.mes);
+if(F.desde)p.push("Desde: "+fFecha(F.desde));
+if(F.hasta)p.push("Hasta: "+fFecha(F.hasta));
+if(F.q)p.push("Texto: "+F.q);
+return p.join(" \u00b7 ")}
+window.imprimirTrabajos=function(){
+const l=visibles();
+if(!l.length){alert("No hay trabajos que imprimir con estos filtros.");return}
+const hoy=new Date().toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Europe/Madrid"});
+const fil=descFiltros();
+let h='<h1>Secodex \u00b7 Listado de trabajos</h1><div class="hi-sub">'+eh(hoy)+" \u00b7 "+l.length+(l.length===1?" trabajo":" trabajos")+(fil?" \u00b7 "+eh(fil):" \u00b7 Todos")+'</div>';
+h+='<table><thead><tr><th>Entrada</th><th>Cliente</th><th>Trabajo</th><th>Proceso</th><th>Estado</th><th>Entrega</th><th class="p">Precio</th></tr></thead><tbody>';
+l.forEach(t=>{const c=cli(t.clienteId);const pr=(t.procesos||[]).map(k=>{try{return nomProc(k)}catch(e){return k}}).join(", ");
+h+='<tr><td class="d">'+eh(fFecha(t.fecha))+"</td><td>"+eh(c?c.nombre:"")+"</td><td><b>"+eh(t.trabajo)+"</b>"+(t.obs?"<br>"+eh(t.obs):"")+"</td><td>"+eh(pr)+"</td><td>"+eh(nombreEstado(t.estado))+'</td><td class="d">'+eh(fFecha(t.entrega))+'</td><td class="p">'+(t.precio==null?"":eh(eur(t.precio)))+"</td></tr>"});
+h+="</tbody></table>";
+hoja.innerHTML=h;
+setTimeout(()=>window.print(),150)};
+const acc=document.querySelector("#vista-trabajos .facc");
+if(acc){const b=document.createElement("button");b.className="btn";b.id="imprimir";b.style.cssText="padding:8px 14px;font-size:13px;margin-left:8px";b.textContent="\ud83d\udda8 Imprimir";b.title="Imprimir el listado de trabajos que se ve (respeta los filtros)";b.onclick=()=>imprimirTrabajos();acc.appendChild(b)}
+})();
+</script>
 </body>
 </html>
 
