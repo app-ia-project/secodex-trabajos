@@ -1376,9 +1376,9 @@ if(!l.length){alert("No hay trabajos que imprimir con estos filtros.");return}
 const hoy=new Date().toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Europe/Madrid"});
 const fil=descFiltros();
 let h='<h1>Secodex \u00b7 Listado de trabajos</h1><div class="hi-sub">'+eh(hoy)+" \u00b7 "+l.length+(l.length===1?" trabajo":" trabajos")+(fil?" \u00b7 "+eh(fil):" \u00b7 Todos")+'</div>';
-h+='<table><thead><tr><th>Entrada</th><th>Cliente</th><th>Trabajo</th><th>Proceso</th><th>Estado</th><th>Entrega</th><th class="p">Precio</th></tr></thead><tbody>';
+h+='<table><thead><tr><th>Entrada</th><th>Cliente</th><th>Trabajo</th><th>Proceso</th><th>Estado</th><th>Entrega</th></tr></thead><tbody>';
 l.forEach(t=>{const c=cli(t.clienteId);const pr=(t.procesos||[]).map(k=>{try{return nomProc(k)}catch(e){return k}}).join(", ");
-h+='<tr><td class="d">'+eh(fFecha(t.fecha))+"</td><td>"+eh(c?c.nombre:"")+"</td><td><b>"+eh(t.trabajo)+"</b>"+(t.obs?"<br>"+eh(t.obs):"")+"</td><td>"+eh(pr)+"</td><td>"+eh(nombreEstado(t.estado))+'</td><td class="d">'+eh(fFecha(t.entrega))+'</td><td class="p">'+(t.precio==null?"":eh(eur(t.precio)))+"</td></tr>"});
+h+='<tr><td class="d">'+eh(fFecha(t.fecha))+"</td><td>"+eh(c?c.nombre:"")+"</td><td><b>"+eh(t.trabajo)+"</b>"+(t.obs?"<br>"+eh(t.obs):"")+"</td><td>"+eh(pr)+"</td><td>"+eh(nombreEstado(t.estado))+'</td><td class="d">'+eh(fFecha(t.entrega))+"</td></tr>"});
 h+="</tbody></table>";
 hoja.innerHTML=h;
 setTimeout(()=>window.print(),150)};
